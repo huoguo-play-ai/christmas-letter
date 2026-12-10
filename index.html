@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一封圣诞来信</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<style>
+/* VOICE 温柔、有仪式感的冬夜来信
+   IDEA 一封真实的红色信封 → 手写信纸 → 铅笔画的树 → 被吹成发光的立体树
+   COLOUR 冬夜蓝底 + 信封红 + 烛光金，信纸米白 */
+:root{--night:#0a1628;--night2:#132a47;--red:#b51f2b;--red2:#8e1620;--gold:#e9c46a;--paper:#fbf6ea;--ink:#2b2420}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 120%,#24476e 0%,var(--night2) 35%,var(--night) 75%);color:#f3eee2;font:16px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none}
+.hand{font-family:"Ma Shan Zheng","Kaiti SC","STKaiti","KaiTi",serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:10px 22px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.stage{position:fixed;inset:0;transition:opacity .9s ease,transform .9s ease}
+.hidden{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<canvas id="snow" class="stage" style="pointer-events:none"></canvas>
+
+<!-- ============ 开场 ============ -->
+<style>
+#intro{display:grid;place-items:center;z-index:30;background:rgba(6,14,26,.72);backdrop-filter:blur(4px)}
+#intro .box{text-align:center;max-width:440px;padding:24px}
+#intro h1{font-size:44px;line-height:1.1;margin:0 0 12px;color:var(--gold);font-weight:400}
+#intro p{margin:0 0 24px;color:#cfd8e6}
+.primary{background:var(--gold);color:#3a2a08;font-weight:600}
+.ghost{background:transparent;color:#cfd8e6;text-decoration:underline;text-underline-offset:4px}
+#intro small{display:block;margin-top:14px;color:#8fa0b8;font-size:13px}
+</style>
+<section id="intro" class="stage">
+  <div class="box">
+    <h1 class="hand">有一封给你的信</h1>
+    <p>打开摄像头，把手放到镜头前。用拇指和食指<b>捏住</b>信封左上角的撕口，<b>捏着不放</b>，慢慢往右拉，信封就会跟着你的手一点点撕开。</p>
+    <button class="primary" id="startCam">打开摄像头，开始</button><br>
+    <button class="ghost" id="startMouse">不用摄像头，用鼠标玩</button>
+    <small>画面只在你的浏览器里做手势识别，不会上传。</small>
+  </div>
+</section>
+
+<!-- ============ 信封 ============ -->
+<style>
+#envStage{display:grid;place-items:center;z-index:5}
+#env{position:relative;width:min(460px,86vw);aspect-ratio:440/284;touch-action:none;transition:transform 1s cubic-bezier(.5,0,.3,1),opacity 1s}
+#env .layer{position:absolute;inset:0}
+#env .layer svg,#env .tear{position:absolute;inset:0;width:100%;height:100%;display:block}
+#envShadow{position:absolute;inset:4% 2% -4%;background:rgba(0,0,0,.45);filter:blur(22px);border-radius:20px;z-index:0}
+#envBody{z-index:3}
+#stripRest{z-index:4}
+#stripTorn{z-index:5;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+#stripTorn.gone{transition:transform 1.4s cubic-bezier(.4,0,.8,.6),opacity 1.4s;opacity:0}
+#env .tear{z-index:6;pointer-events:none}
+#peek{position:absolute;left:7%;width:86%;top:9%;height:86%;background:var(--paper);border-radius:4px;z-index:2;transition:transform 1.2s cubic-bezier(.3,.7,.3,1);box-shadow:0 2px 8px rgba(0,0,0,.25);padding:20px;color:var(--ink);font-size:20px}
+#peek.up{transform:translateY(-62%)}
+#grip{position:absolute;z-index:7;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 16px rgba(233,196,106,.8);pointer-events:none;animation:pulse 1.3s ease-in-out infinite;transition:opacity .4s}
+#grip.held{animation:none;background:rgba(233,196,106,.35);transform:scale(.8)}
+#grip span{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);white-space:nowrap;font-size:14px;color:#ffe9b0;background:rgba(10,22,40,.75);padding:2px 10px;border-radius:10px}
+#grip span:empty{display:none}
+@keyframes pulse{50%{transform:scale(1.25);box-shadow:0 0 26px rgba(233,196,106,1)}}
+#envTip{margin-top:28px;text-align:center;color:#d9e2ef;font-size:15px;max-width:min(460px,86vw);transition:opacity .5s}
+#tearBar{width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin:10px auto 0;overflow:hidden}
+#tearBar i{display:block;height:100%;width:0;background:var(--gold)}
+#envStage .col{display:flex;flex-direction:column;align-items:center}
+</style>
+<section id="envStage" class="stage">
+  <div class="col">
+    <div id="env">
+      <div id="envShadow"></div>
+      <div id="peek" class="hand">展信佳 ……</div>
+      <div class="layer" id="envBody"></div>
+      <div class="layer" id="stripRest"></div>
+      <div class="layer" id="stripTorn"></div>
+      <svg class="tear" viewBox="0 0 440 284"><path id="tearPath" fill="none" stroke="#fff6d6" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      <div id="grip"><span>在这里捏住</span></div>
+    </div>
+    <div id="envTip"><span id="tipText">捏住左上角的金色圆圈，捏着不放，往右拉</span><div id="tearBar"><i></i></div></div>
+  </div>
+</section>
+
+<!-- ============ 信 + 手绘树 ============ -->
+<style>
+#letterStage{overflow-y:auto;z-index:6;padding:6vh 16px 12vh;-webkit-overflow-scrolling:touch}
+.letter{max-width:560px;margin:0 auto;background:var(--paper);color:var(--ink);border-radius:6px;padding:clamp(24px,5vw,48px);transform:rotate(-.6deg);box-shadow:0 30px 60px rgba(0,0,0,.45);background-image:repeating-linear-gradient(transparent 0 43px,rgba(160,120,80,.18) 43px 44px);background-position:0 30px;font-size:clamp(20px,4.4vw,24px);line-height:44px;animation:rise 1.2s cubic-bezier(.3,.7,.3,1) both}
+.letter h2{font-weight:400;font-size:inherit;margin:0;color:var(--red2)}
+.letter p{margin:0;text-indent:2em}
+.letter .sign{text-align:right;margin-top:8px;text-indent:0}
+@keyframes rise{from{opacity:0;transform:translateY(60px) rotate(-.6deg)}}
+.sketchWrap{text-align:center;margin:48px auto 0;max-width:560px}
+#sketch{width:min(320px,78vw);height:auto;transform-origin:50% 92%;overflow:visible}
+#sketch .ink{fill:none;stroke:#e9e2cf;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+#sketch.draw .ink{animation:draw 1.3s ease forwards}
+#sketch .wash{opacity:0;transition:opacity 1.2s 2.2s}
+#sketch.draw .wash{opacity:1}
+@keyframes draw{to{stroke-dashoffset:0}}
+.blowBox{margin-top:20px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.blowBox .hand{font-size:26px;color:var(--gold)}
+#meter{width:min(280px,70vw);height:10px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9fe3c0,var(--gold))}
+#micBtn{background:var(--gold);color:#3a2a08;font-weight:600}
+#holdBtn{background:rgba(255,255,255,.1);color:#e6ecf5;touch-action:none}
+.down{color:#8fa0b8;font-size:14px;text-align:center;margin-top:28px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(6px)}}
+</style>
+<section id="letterStage" class="stage hidden">
+  <article class="letter hand" id="letter"></article>
+  <div class="down">往下看，信纸下面还画了点东西</div>
+  <div class="sketchWrap">
+    <svg id="sketch" viewBox="0 0 300 330" aria-label="手绘圣诞树">
+      <defs><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter></defs>
+      <g filter="url(#rough)">
+        <g class="wash">
+          <path d="M153 48 C138 72 118 96 98 112 Q150 122 207 112 C186 96 166 72 153 48Z" fill="#2f7a4f" opacity=".55"/>
+          <path d="M153 92 C133 122 108 150 78 172 Q150 186 228 172 C198 150 172 122 153 92Z" fill="#2a704a" opacity=".55"/>
+          <path d="M153 146 C128 182 98 216 58 242 Q150 258 248 242 C208 216 178 182 153 146Z" fill="#256644" opacity=".55"/>
+          <rect x="137" y="244" width="30" height="40" fill="#7a5132" opacity=".6"/>
+          <g opacity=".9"><circle cx="130" cy="100" r="6" fill="#e0453f"/><circle cx="172" cy="137" r="6" fill="#e9c46a"/><circle cx="118" cy="162" r="7" fill="#6fb3e8"/><circle cx="186" cy="202" r="7" fill="#e0453f"/><circle cx="108" cy="218" r="7" fill="#e9c46a"/><circle cx="160" cy="226" r="6" fill="#6fb3e8"/><circle cx="152" cy="78" r="5" fill="#e0453f"/></g>
+          <path d="M150 12 l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2Z" fill="#e9c46a"/>
+        </g>
+        <path class="ink" pathLength="1" style="animation-delay:.1s" d="M150 12 l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2Z"/>
+        <path class="ink" pathLength="1" style="animation-delay:.5s" d="M150 45 C135 70 115 95 95 110 Q110 114 122 108 Q136 118 150 110 Q164 118 178 108 Q192 114 205 110 C185 95 165 70 150 45 Z"/>
+        <path class="ink" pathLength="1" style="animation-delay:.9s" d="M150 90 C130 120 105 150 75 170 Q95 176 110 168 Q130 180 150 170 Q170 180 190 168 Q205 176 225 170 C195 150 170 120 150 90 Z"/>
+        <path class="ink" pathLength="1" style="animation-delay:1.3s" d="M150 145 C125 180 95 215 55 240 Q80 248 100 238 Q125 252 150 240 Q175 252 200 238 Q220 248 245 240 C205 215 175 180 150 145 Z"/>
+        <path class="ink" pathLength="1" style="animation-delay:1.7s" d="M136 244 L134 284 Q150 290 166 284 L164 244 M70 292 Q150 302 232 290"/>
+        <path class="ink" pathLength="1" style="animation-delay:1.9s;stroke:#f0d38a" d="M108 122 Q150 138 196 118 M92 186 Q150 206 212 180"/>
+      </g>
+    </svg>
+    <div class="blowBox">
+      <div class="hand">对着麦克风，吹一口气</div>
+      <div id="meter"><i></i></div>
+      <button id="micBtn">打开麦克风</button>
+      <button id="holdBtn">没有麦克风？按住这里（或空格）吹气</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3D 树 ============ -->
+<style>
+#gl{z-index:4;width:100%;height:100%;touch-action:none;cursor:grab;transition:none}
+#treeUI{z-index:8;pointer-events:none}
+#bless{position:absolute;left:0;right:0;top:7vh;text-align:center;font-size:clamp(30px,6vw,52px);line-height:1.1;color:#ffe7a8;text-shadow:0 0 18px rgba(255,200,90,.6);transition:opacity .8s,transform .8s}
+#bless.fade{opacity:0;transform:translateY(-10px)}
+#hints{position:absolute;left:16px;bottom:16px;max-width:330px;background:rgba(8,18,34,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.75;pointer-events:auto}
+#hints b{color:var(--gold);font-weight:600;display:inline-block;min-width:8.5em}
+#hints .m{color:#8fa0b8;font-size:13px;margin-top:6px;line-height:1.5}
+#again{margin-top:8px;background:rgba(255,255,255,.12);color:#e6ecf5;min-height:36px;padding:6px 16px;font-size:13px}
+#musicBtn{position:absolute;left:16px;top:16px;pointer-events:auto;background:rgba(8,18,34,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15);color:#ffe9b0;font-size:14px;display:flex;align-items:center;gap:8px}
+#musicBtn .bars{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+#musicBtn .bars i{width:3px;background:var(--gold);border-radius:1px;animation:eq .9s ease-in-out infinite}
+#musicBtn .bars i:nth-child(2){animation-delay:-.3s}#musicBtn .bars i:nth-child(3){animation-delay:-.6s}
+#musicBtn.off .bars i{animation:none;height:3px!important;opacity:.5}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+@media(max-width:600px){#hints{right:16px;max-width:none;font-size:13px}#hints b{min-width:7.5em}}
+</style>
+<canvas id="gl" class="stage hidden"></canvas>
+<section id="treeUI" class="stage hidden">
+  <div id="bless" class="hand fade">圣诞快乐</div>
+  <button id="musicBtn" aria-label="背景音乐开关"><span class="bars"><i></i><i></i><i></i></span><span id="musicTxt">音乐：开</span></button>
+  <div id="hints">
+    <div><b>捏住 + 左右拖</b>转动圣诞树，松手会顺势再转一会儿</div>
+    <div><b>捏住 + 上下拖</b>往上拉近，往下拉远</div>
+    <div><b>张开手掌停 1 秒</b>散成一片星河</div>
+    <div><b>握拳停 1 秒</b>聚回圣诞树</div>
+    <div><b>比个耶 ✌</b>放礼花、换一句祝福</div>
+    <div class="m">手势旁的圆环走满才会生效，晃动的手不会误触发。<br>鼠标：拖动旋转 · 滚轮缩放 · 双击散开/聚拢 · 空格放礼花</div>
+    <button id="again">再拆一次</button>
+  </div>
+</section>
+
+<!-- ============ 摄像头小窗 & 手指光标 ============ -->
+<style>
+#cam{position:fixed;right:14px;top:14px;width:168px;z-index:40;border-radius:12px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.15);display:none}
+#cam.on{display:block}
+#cam .v{position:relative;height:126px}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+#cam video{object-fit:cover;opacity:.75}
+#camStatus{font-size:12px;padding:4px 8px;color:#cfd8e6;background:rgba(0,0,0,.6)}
+#cursor{position:fixed;left:0;top:0;width:60px;height:60px;margin:-30px 0 0 -30px;z-index:50;pointer-events:none;opacity:0;transition:opacity .3s}
+#cursor svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#cursor circle{fill:none;stroke-width:4}
+#cursor .bg{stroke:rgba(255,255,255,.18)}
+#ring{stroke:var(--gold);stroke-dasharray:1;stroke-dashoffset:1;stroke-linecap:round}
+#cursor i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 12px rgba(255,255,255,.7);transition:background .15s,transform .15s}
+#cursor.pinch i{background:var(--gold);border-color:var(--gold);transform:scale(.75);box-shadow:0 0 20px var(--gold)}
+#curLabel{position:absolute;left:50%;top:62px;transform:translateX(-50%);white-space:nowrap;font-size:13px;color:#ffe9b0;background:rgba(10,22,40,.7);padding:1px 9px;border-radius:9px}
+#curLabel:empty{display:none}
+@media(max-width:600px){#cam{width:120px}#cam .v{height:90px}}
+</style>
+<div id="cam"><div class="v"><video id="video" playsinline muted></video><canvas id="camCv" width="320" height="240"></canvas></div><div id="camStatus">正在打开摄像头…</div></div>
+<div id="cursor"><svg viewBox="0 0 60 60"><circle class="bg" cx="30" cy="30" r="25"/><circle id="ring" cx="30" cy="30" r="25" pathLength="1"/></svg><i></i><span id="curLabel"></span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+{
+/* ===================== 可修改的内容 =====================
+   也可以用网址参数：christmas-letter.html?to=小雨&from=阿杰 */
+const CONFIG = {
+  to: '亲爱的你',
+  from: '一直惦记你的人',
+  date: '2026 年 圣诞',
+  lines: [
+    '又是一年圣诞，窗外的灯一盏一盏亮起来，我第一个想到的人是你。',
+    '愿你在寒冷的日子里，总有热可可、软毛毯，和懂你的人陪在身边。',
+    '愿你新的一年所求皆如愿，所行皆坦途；所有的期待都不被辜负，所有的温柔都被好好收藏。',
+    '信纸下面画了一棵小树，送给你。对它轻轻吹口气，它会长大的。'
+  ],
+  blessings: ['圣诞快乐','平安喜乐','万事胜意','岁岁常欢愉','愿你被世界温柔以待','Merry Christmas'],
+  // 背景音乐：留空 = 用内置的八音盒《Jingle Bells》；
+  // 想用自己的歌，把 mp3 放在这个网页旁边，写上文件名，比如 'song.mp3'
+  music: ''
+};
+const qs = new URLSearchParams(location.search);
+if (qs.get('to')) CONFIG.to = qs.get('to');
+if (qs.get('from')) CONFIG.from = qs.get('from');
+
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+let stage = 'intro';
+
+/* ---------- 信件内容 ---------- */
+const letter = $('#letter');
+const h2 = document.createElement('h2'); h2.textContent = CONFIG.to + '：'; letter.appendChild(h2);
+CONFIG.lines.forEach(t => { const p = document.createElement('p'); p.textContent = t; letter.appendChild(p); });
+const sg = document.createElement('p'); sg.className = 'sign'; sg.textContent = '—— ' + CONFIG.from + '，' + CONFIG.date; letter.appendChild(sg);
+$('#peek').textContent = CONFIG.to + '，展信佳 ……';
+
+/* ---------- 信封图形 ---------- */
+const envSVG = `<svg viewBox="0 0 440 284"><defs>
+<linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3283a"/><stop offset="1" stop-color="#9c1a25"/></linearGradient>
+<radialGradient id="sl" cx=".4" cy=".35"><stop offset="0" stop-color="#f2d27c"/><stop offset="1" stop-color="#b88a2c"/></radialGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .07"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter></defs>
+<g filter="url(#grain)">
+<rect width="440" height="284" rx="8" fill="url(#eg)"/>
+<path d="M0 284 L220 150 L440 284Z" fill="#a11c28"/><path d="M0 12 L180 160 L0 280Z" fill="#ad1f2c"/><path d="M440 12 L260 160 L440 280Z" fill="#ad1f2c"/>
+<path d="M0 6 Q0 0 8 0 L432 0 Q440 0 440 6 L232 168 Q220 176 208 168Z" fill="#c92e3f" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/></g>
+<circle cx="220" cy="164" r="30" fill="url(#sl)" stroke="#8e6a1e" stroke-width="2"/><circle cx="220" cy="164" r="23" fill="none" stroke="#8e6a1e" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="220" y="173" text-anchor="middle" font-size="24" fill="#6b4c12" font-family="Ma Shan Zheng,KaiTi,serif">圣诞</text>
+<line x1="6" y1="52" x2="434" y2="52" stroke="#e9c46a" stroke-width="1.6" stroke-dasharray="5 5" opacity=".85"/>
+<path d="M0 46 L8 52 L0 58Z" fill="#7a0f18"/>
+<text x="300" y="262" font-size="20" fill="#f6dfa0" font-family="Ma Shan Zheng,KaiTi,serif">To ${CONFIG.to.replace(/[<>&"']/g,'')}</text></svg>`;
+['#envBody','#stripRest','#stripTorn'].forEach(s => $(s).innerHTML = envSVG);
+
+// 撕口的锯齿线
+const PTS = []; for (let x = 0; x <= 440; x += 10) PTS.push([x, x === 0 ? 52 : 52 + ((x/10)%2 ? 3.5 : -3.5) + (Math.random()-.5)*2]);
+const zig = x => { const i = clamp(Math.floor(x/10), 0, PTS.length-2), a = PTS[i], b = PTS[i+1], u = (x-a[0])/10; return a[1] + (b[1]-a[1])*u; };
+const pc = (x,y) => `${(x/4.4).toFixed(3)}% ${(y/2.84).toFixed(3)}%`;
+$('#envBody').style.clipPath = `polygon(${PTS.map(p => pc(p[0],p[1])).join(',')},${pc(440,284)},${pc(0,284)})`;
+const tearPath = $('#tearPath'); tearPath.setAttribute('d', 'M' + PTS.map(p => p.join(' ')).join(' L'));
+const tearLen = tearPath.getTotalLength();
+tearPath.style.strokeDasharray = tearLen; tearPath.style.strokeDashoffset = tearLen;
+
+/* ---------- 声音：铃铛 + 撕纸声 ---------- */
+let actx = null, tearGain = null;
+function ensureAudio(){ if (!actx) { try { actx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if (actx && actx.state === 'suspended') actx.resume(); }
+function chime(notes){ if (!actx) return; const t0 = actx.currentTime;
+  notes.forEach((f,i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0+i*.12); g.gain.linearRampToValueAtTime(.12, t0+i*.12+.02); g.gain.exponentialRampToValueAtTime(.0001, t0+i*.12+1.4);
+    o.connect(g).connect(actx.destination); o.start(t0+i*.12); o.stop(t0+i*.12+1.5); }); }
+function tearSound(speed){
+  if (!actx) return;
+  if (!tearGain) {
+    const len = actx.sampleRate*2, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * (Math.random() < .3 ? 1 : .35);
+    const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = .7;
+    tearGain = actx.createGain(); tearGain.gain.value = 0;
+    src.connect(bp).connect(tearGain).connect(actx.destination); src.start();
+  }
+  const v = clamp(speed*.35, 0, .4) * (.5 + Math.random());
+  tearGain.gain.setTargetAtTime(v, actx.currentTime, .015);
+}
+
+/* ---------- 背景音乐：八音盒版《Jingle Bells》（公有领域旋律，现场合成） ---------- */
+const Music = (() => {
+  const SONG = `G4:1 E5:1 D5:1 C5:1 G4:3 G4:.5 G4:.5 G4:1 E5:1 D5:1 C5:1 A4:4
+    A4:1 F5:1 E5:1 D5:1 B4:4 G5:1 G5:1 F5:1 D5:1 E5:4
+    G4:1 E5:1 D5:1 C5:1 G4:4 G4:1 E5:1 D5:1 C5:1 A4:3 A4:1
+    A4:1 F5:1 E5:1 D5:1 G5:1 G5:1 G5:1 G5:1 A5:1 G5:1 F5:1 D5:1 C5:2 G5:2
+    E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4
+    F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2
+    E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4
+    F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4`;
+  // 每小节的和弦（根音, 三和弦音程）
+  const CH = 'C C C F F G G C C C C F F G G C C C C C F C D G C C C C F C G C'.split(' ');
+  const ROOT = {C:48, D:50, F:53, G:43}, Q = {C:[0,4,7], D:[0,4,10], F:[0,4,7], G:[0,4,7]};
+  const midi = s => { const m = s.match(/([A-G])(#?)(\d)/); return {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]] + (m[2] ? 1 : 0) + (+m[3]+1)*12; };
+  const hz = m => 440*Math.pow(2, (m-69)/12);
+  const steps = {}; let beat = 0;           // 以八分音符为一格
+  for (const tok of SONG.trim().split(/\s+/)) { const [n, d] = tok.split(':'); steps[Math.round(beat*2)] = midi(n); beat += +d; }
+  const TOTAL = Math.round(beat*2), SPB = .3; // 每拍 0.3 秒
+  let master = null, bus = null, timer = null, step = 0, nextT = 0, on = false, started = false, el = null, noise = null;
+
+  function setup(){
+    master = actx.createGain(); master.gain.value = 0; master.connect(actx.destination);
+    const len = actx.sampleRate*2.2, ir = actx.createBuffer(2, len, actx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len, 3); }
+    const rev = actx.createConvolver(); rev.buffer = ir; const wet = actx.createGain(); wet.gain.value = .35;
+    bus = actx.createGain(); bus.connect(master); bus.connect(rev); rev.connect(wet); wet.connect(master);
+    const nb = actx.createBuffer(1, actx.sampleRate*.12, actx.sampleRate), nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = (Math.random()*2-1)*Math.pow(1-i/nd.length, 2);
+    noise = nb;
+  }
+  function tone(f, t, dur, type, vol, attack){
+    const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + (attack||.005)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + .05);
+  }
+  function bell(t, vol){
+    const s = actx.createBufferSource(), hp = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 7000; g.gain.value = vol;
+    s.connect(hp).connect(g).connect(bus); s.start(t);
+  }
+  function play(k, t){
+    const m = steps[k];
+    if (m != null) { const f = hz(m); tone(f, t, 1.4, 'triangle', .16); tone(f*2, t, .5, 'sine', .05); tone(f*4.2, t, .12, 'sine', .025); }
+    const bar = Math.floor(k/8), c = CH[bar % CH.length], r = ROOT[c];
+    if (k % 8 === 0) { tone(hz(r-12), t, 1.1, 'sine', .14); Q[c].forEach(iv => tone(hz(r+iv+12), t, 2.2, 'triangle', .022, .08)); }
+    if (k % 8 === 4) tone(hz(r-5), t, .9, 'sine', .1);
+    bell(t, k % 2 ? .025 : .05);
+  }
+  function tick(){
+    while (nextT < actx.currentTime + .4) { play(step, nextT); nextT += SPB/2; step = (step + 1) % (TOTAL + 4); }
+  }
+  function fade(to){ master.gain.cancelScheduledValues(actx.currentTime); master.gain.setTargetAtTime(to, actx.currentTime, to ? .8 : .25); }
+  function start(){
+    if (on) return; on = true; ensureAudio();
+    if (CONFIG.music && !el) { el = new Audio(CONFIG.music); el.loop = true; el.volume = .7; el.onerror = () => { el = null; if (on) { on = false; start(); } }; }
+    if (el) { el.play().catch(() => {}); return; }
+    if (!actx) return;
+    if (!master) setup();
+    if (!started) { started = true; step = 0; nextT = actx.currentTime + .1; }
+    else nextT = Math.max(nextT, actx.currentTime + .05);
+    fade(.55); clearInterval(timer); timer = setInterval(tick, 100); tick();
+  }
+  function stop(){ on = false; if (el) { el.pause(); return; } if (master) fade(0); clearInterval(timer); }
+  return {start, stop, toggle(){ on ? stop() : start(); return on; }};
+})();
+$('#musicBtn').onclick = () => { const v = Music.toggle(); $('#musicBtn').classList.toggle('off', !v); $('#musicTxt').textContent = v ? '音乐：开' : '音乐：关'; };
+
+/* ---------- 飘雪背景 ---------- */
+const sc = $('#snow'), sx = sc.getContext('2d'); let flakes = [];
+function sizeSnow(){ sc.width = innerWidth*devicePixelRatio; sc.height = innerHeight*devicePixelRatio; sc.style.width = innerWidth+'px'; sc.style.height = innerHeight+'px'; }
+sizeSnow();
+for (let i = 0; i < 140; i++) flakes.push({x:Math.random(), y:Math.random(), r:Math.random()*2.2+.6, v:Math.random()*.04+.02, w:Math.random()*6});
+function drawSnow(dt, t){ const W = sc.width, H = sc.height, d = devicePixelRatio; sx.clearRect(0,0,W,H); sx.fillStyle = 'rgba(255,255,255,.8)';
+  for (const f of flakes){ f.y += f.v*dt; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+    sx.beginPath(); sx.arc((f.x + Math.sin(t/1600 + f.w)*.01)*W, f.y*H, f.r*d, 0, 7); sx.fill(); } }
+
+/* ---------- 手势识别 ----------
+   用关节角度判断手指伸直/弯曲（不受手的朝向影响），
+   连续多帧投票才确认手势；捏合有迟滞 + 短暂丢帧容错。 */
+const H = {present:false, nx:.5, ny:.5, pinch:false, pinchRaw:false, lastPinchT:0, stable:'none', hist:[], speed:0};
+const video = $('#video'), camCv = $('#camCv'), cx2 = camCv.getContext('2d');
+const cursor = $('#cursor'), ring = $('#ring'), curLabel = $('#curLabel');
+const camStatus = t => $('#camStatus').textContent = t;
+const LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const NAMES = {open:'张开手掌', fist:'握拳', pinch:'捏住', victory:'比耶 ✌', other:'—', none:'没看到手'};
+let hands = null;
+
+async function startCamera(){
+  $('#cam').classList.add('on');
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({video:{width:640, height:480, facingMode:'user'}, audio:false});
+    video.srcObject = s; await video.play();
+    if (typeof Hands === 'undefined') throw new Error('nohands');
+    camStatus('正在加载手势模型…');
+    hands = new Hands({locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
+    hands.setOptions({maxNumHands:1, modelComplexity:1, minDetectionConfidence:.7, minTrackingConfidence:.6});
+    hands.onResults(onHands);
+    await hands.initialize();
+    camStatus('把手伸到镜头前');
+    handLoop();
+  } catch(e) {
+    camStatus(e.message === 'nohands' ? '手势模型加载失败，可用鼠标' : '摄像头不可用，可用鼠标');
+    $('#tipText').textContent = '摄像头不可用：用鼠标按住金色圆圈，往右拖';
+  }
+}
+async function handLoop(){ if (video.readyState >= 2) { try { await hands.send({image:video}); } catch(e){} } requestAnimationFrame(handLoop); }
+
+function bend(lm, a, b, d){ // 0 = 完全伸直, 越大越弯
+  const v1 = [lm[b].x-lm[a].x, lm[b].y-lm[a].y, lm[b].z-lm[a].z], v2 = [lm[d].x-lm[b].x, lm[d].y-lm[b].y, lm[d].z-lm[b].z];
+  const c = (v1[0]*v2[0]+v1[1]*v2[1]+v1[2]*v2[2]) / (Math.hypot(...v1)*Math.hypot(...v2) + 1e-6);
+  return 1 - c;
+}
+function onHands(r){
+  const now = performance.now();
+  const lm = r.multiHandLandmarks && r.multiHandLandmarks[0];
+  const w = camCv.width, h = camCv.height; cx2.clearRect(0,0,w,h);
+  if (!lm) { H.present = false; H.stable = 'none'; H.hist = []; H.pinch = false; camStatus(NAMES.none); return; }
+  cx2.strokeStyle = 'rgba(233,196,106,.9)'; cx2.lineWidth = 3;
+  for (const [a,b] of LINKS){ cx2.beginPath(); cx2.moveTo(lm[a].x*w, lm[a].y*h); cx2.lineTo(lm[b].x*w, lm[b].y*h); cx2.stroke(); }
+  cx2.fillStyle = '#fff'; for (const p of lm){ cx2.beginPath(); cx2.arc(p.x*w, p.y*h, 3, 0, 7); cx2.fill(); }
+
+  const d = (a,b) => Math.hypot(lm[a].x-lm[b].x, lm[a].y-lm[b].y, (lm[a].z-lm[b].z)*.5);
+  const palm = d(0,5) + d(5,17)*.5 || .1;
+  // 四指弯曲度：MCP→PIP 与 PIP→TIP 的夹角
+  const bends = [[5,6,8],[9,10,12],[13,14,16],[17,18,20]].map(([a,b,c]) => bend(lm,a,b,c));
+  const straight = bends.map(x => x < .25), curled = bends.map((x,i) => x > .9 || d([8,12,16,20][i],0) < d([5,9,13,17][i],0)*1.05);
+  const pr = d(4,8)/palm;
+  H.pinchRaw = H.pinchRaw ? pr < .5 : pr < .3;
+  if (H.pinchRaw) H.lastPinchT = now;
+  H.pinch = H.pinchRaw || now - H.lastPinchT < 220;   // 丢一两帧不算松手
+
+  let g = 'other';
+  if (H.pinchRaw) g = 'pinch';
+  else if (straight.every(Boolean) && pr > .7) g = 'open';
+  else if (curled.every(Boolean)) g = 'fist';
+  else if (straight[0] && straight[1] && curled[2] && curled[3]) g = 'victory';
+  H.hist.push(g); if (H.hist.length > 7) H.hist.shift();
+  const cnt = H.hist.filter(x => x === g).length;
+  if (cnt >= 5) H.stable = g;
+  else if (H.hist.filter(x => x === H.stable).length < 3) H.stable = 'other';
+
+  // 光标 = 拇指和食指的中点；镜像 + 把镜头中间区域放大到整个屏幕，手不用伸太远
+  const mx = 1 - (lm[4].x + lm[8].x)/2, my = (lm[4].y + lm[8].y)/2;
+  const nx = clamp((mx - .12)/.76, 0, 1), ny = clamp((my - .1)/.72, 0, 1);
+  H.speed = H.present ? Math.hypot(nx-H.nx, ny-H.ny) : 0;
+  H.nx = nx; H.ny = ny; H.present = true;
+  camStatus(NAMES[H.stable] || '');
+}
+let curX = innerWidth/2, curY = innerHeight/2, ringP = 0, labelTxt = '';
+function updateCursor(){
+  if (!H.present) { cursor.style.opacity = 0; return; }
+  curX += (H.nx*innerWidth - curX)*.5; curY += (H.ny*innerHeight - curY)*.5;
+  cursor.style.opacity = 1; cursor.style.transform = `translate(${curX}px,${curY}px)`;
+  cursor.classList.toggle('pinch', H.pinch);
+  ring.style.strokeDashoffset = 1 - clamp(ringP, 0, 1);
+  if (curLabel.textContent !== labelTxt) curLabel.textContent = labelTxt;
+}
+
+/* ---------- 第 1 幕：跟着手一点点撕开信封 ---------- */
+const env = $('#env'), stripRest = $('#stripRest'), stripTorn = $('#stripTorn'), grip = $('#grip'), gripLabel = grip.querySelector('span');
+let tear = 0, opened = false, grab = null, mouseX = 0;
+function renderTear(){
+  const P = Math.max(tear*440, .01), zP = zig(P);
+  const back = PTS.filter(p => p[0] < P).reverse().map(p => pc(p[0],p[1]));
+  stripTorn.style.clipPath = `polygon(${pc(0,0)},${pc(P,0)},${pc(P,zP)},${back.join(',')})`;
+  const fwd = PTS.filter(p => p[0] > P).reverse().map(p => pc(p[0],p[1]));
+  stripRest.style.clipPath = `polygon(${pc(P,0)},${pc(440,0)},${fwd.join(',')},${pc(P,zP)})`;
+  // 撕下的部分绕撕口往上翻起，撕得越多翘得越高
+  const ang = tear > 0 ? Math.min(20, 4 + tear*22 + (grab ? 2 : 0)) : 0;
+  stripTorn.style.transformOrigin = pc(P, zP).replace(' ', ' ');
+  stripTorn.style.transform = `rotate(${ang}deg) translateY(${-tear*4}px)`;
+  tearPath.style.strokeDashoffset = tearLen*(1-tear);
+  grip.style.left = (P/4.4) + '%'; grip.style.top = (zP/2.84) + '%';
+  $('#tearBar i').style.width = (tear*100) + '%';
+}
+renderTear();
+function gripScreen(){ const r = env.getBoundingClientRect(); return {r, x:r.left + tear*r.width, y:r.top + r.height*zig(tear*440)/284}; }
+env.addEventListener('pointerdown', e => { if (stage !== 'env' || opened) return; const g = gripScreen();
+  if (Math.hypot(e.clientX-g.x, e.clientY-g.y) < Math.max(60, g.r.width*.14)) { grab = 'mouse'; mouseX = e.clientX; env.setPointerCapture(e.pointerId); } });
+env.addEventListener('pointermove', e => { if (grab === 'mouse') mouseX = e.clientX; });
+const endMouse = () => { if (grab === 'mouse') grab = null; };
+env.addEventListener('pointerup', endMouse); env.addEventListener('pointercancel', endMouse);
+
+function envLogic(dt){
+  if (opened) return;
+  const g = gripScreen();
+  ringP = 0; labelTxt = '';
+  if (!grab && H.present && H.pinchRaw && Math.hypot(curX-g.x, curY-g.y) < Math.max(70, g.r.width*.16)) grab = 'hand';
+  if (grab === 'hand' && (!H.present || !H.pinch)) grab = null;
+  let speed = 0;
+  const px = grab === 'hand' ? curX : grab === 'mouse' ? mouseX : null;
+  if (px != null) {
+    const target = clamp((px - g.r.left)/g.r.width, 0, 1);
+    if (target > tear) { const step = Math.min(target - tear, 1.6*dt); tear += step; speed = step/dt; }
+  }
+  tearSound(speed);
+  grip.classList.toggle('held', !!grab);
+  if (H.present && !grab) labelTxt = Math.hypot(curX-g.x, curY-g.y) < 120 ? '捏住' : '';
+  gripLabel.textContent = grab ? '' : (tear > 0 ? '捏住这里继续撕' : '在这里捏住');
+  $('#tipText').textContent = grab ? '对，捏着不放，继续往右拉 →' : tear > 0 ? '松手了。重新捏住金色圆圈，继续往右拉' : '捏住左上角的金色圆圈，捏着不放，往右拉';
+  renderTear();
+  if (tear >= .985) openEnvelope();
+}
+function openEnvelope(){
+  opened = true; grab = null; tear = 1; renderTear(); tearSound(0); ensureAudio(); chime([1319,1568,2093]);
+  grip.style.opacity = 0; $('#envTip').style.opacity = 0; stripRest.style.display = 'none';
+  stripTorn.classList.add('gone'); stripTorn.style.transform = 'translate(18%, 520%) rotate(70deg)';
+  setTimeout(() => $('#peek').classList.add('up'), 450);
+  setTimeout(() => { env.style.transform = 'translateY(70vh)'; env.style.opacity = 0; }, 1800);
+  setTimeout(() => { stage = 'letter'; $('#envStage').classList.add('hidden'); $('#letterStage').classList.remove('hidden'); $('#sketch').classList.add('draw'); }, 2400);
+}
+
+/* ---------- 第 2 幕：吹气 ---------- */
+let analyser = null, tbuf, fbuf, holding = false, blowS = 0, meter = 0, grow = 0;
+let noiseFloor = .01, calib = [], calibrating = false;
+const focusTree = () => $('.blowBox').scrollIntoView({behavior:'smooth', block:'end'});
+$('#micBtn').onclick = async () => {
+  ensureAudio(); focusTree();
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    const src = actx.createMediaStreamSource(s); analyser = actx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = .3; src.connect(analyser);
+    tbuf = new Float32Array(analyser.fftSize); fbuf = new Uint8Array(analyser.frequencyBinCount);
+    // 先听 0.8 秒环境噪音，按你所在环境自动定门槛
+    calibrating = true; calib = []; $('#micBtn').textContent = '正在听一下周围的声音…';
+    setTimeout(() => { calibrating = false; const avg = calib.length ? calib.reduce((a,b) => a+b, 0)/calib.length : .005;
+      noiseFloor = clamp(avg*2.2, .006, .04); $('#micBtn').textContent = '好了，对着麦克风轻轻吹'; }, 800);
+  } catch(e) { $('#micBtn').textContent = '麦克风不可用，请用下面的按钮'; }
+};
+const hb = $('#holdBtn');
+hb.addEventListener('pointerdown', e => { holding = true; hb.setPointerCapture(e.pointerId); focusTree(); });
+hb.addEventListener('pointerup', () => holding = false);
+hb.addEventListener('pointercancel', () => holding = false);
+addEventListener('keydown', e => { if (e.code === 'Space') { if (stage === 'letter') { holding = true; e.preventDefault(); } else if (stage === 'tree') { celebrate(); e.preventDefault(); } } });
+addEventListener('keyup', e => { if (e.code === 'Space') holding = false; });
+const sketch = $('#sketch');
+function blowLogic(dt, t){
+  ringP = 0; labelTxt = '';
+  let s = 0;
+  if (analyser) {
+    analyser.getFloatTimeDomainData(tbuf); let sum = 0; for (let i = 0; i < tbuf.length; i++) sum += tbuf[i]*tbuf[i];
+    const rms = Math.sqrt(sum/tbuf.length);
+    if (calibrating) calib.push(rms);
+    else {
+      analyser.getByteFrequencyData(fbuf); let low = 0; for (let i = 1; i < 14; i++) low += fbuf[i]; low /= 13;
+      // 吹气 = 比环境噪音明显大、并且低频很足的气流声；轻轻吹就能达到一半力度
+      if (rms > noiseFloor && low > 45) s = clamp((rms - noiseFloor)/.06, 0, 1);
+    }
+  }
+  if (holding) s = Math.max(s, .8);
+  blowS += (s - blowS)*(s > blowS ? .35 : .12);
+  // 力度越大长得越快；不吹时只会非常缓慢地往回缩一点
+  meter = clamp(meter + (blowS > .05 ? (.12 + blowS*.5)*dt : -.03*dt), 0, 1);
+  grow += (meter - grow)*Math.min(1, dt*5);
+  $('#meter i').style.width = (meter*100)+'%';
+  const title = $('.blowBox .hand');
+  const msg = meter < .02 ? '对着麦克风，吹一口气' : blowS > .05 ? (meter > .75 ? '快好了，再吹一下！' : '它站起来了，继续吹…') : '再吹一口气';
+  if (title.textContent !== msg) title.textContent = msg;
+  sketch.style.transform = `rotate(${Math.sin(t/70)*blowS*3}deg) skewX(${Math.sin(t/50)*blowS*6}deg)`;
+  const e = grow*grow*(3 - 2*grow);
+  sketch.style.opacity = 1 - clamp((e - .02)/.2, 0, 1);
+  if (grow > .005 || T) growTree(dt, t, e);
+  if (meter >= 1) go3D();
+}
+// 平面 → 立体：粒子树叠在手绘树的位置上，深度和转角跟着吹气进度走
+function treeAnchor(){
+  const r = sketch.getBoundingClientRect(), cam = T.camera;
+  const ppu = innerHeight / (2*cam.position.z*Math.tan(cam.fov*Math.PI/360));
+  const sx = r.left + r.width/2, sy = r.top + r.height*151/330;
+  return {x:(sx - innerWidth/2)/ppu, y:-(sy - innerHeight/2)/ppu, s:(r.height*278/330)/ppu/3.9};
+}
+function growTree(dt, t, e){
+  if (!T) init3D();
+  const gl = $('#gl'); gl.classList.remove('hidden'); gl.style.opacity = clamp(e/.15, 0, 1);
+  const a = treeAnchor(); T.group.position.set(a.x, a.y, 0); T.group.scale.setScalar(a.s);
+  T.uniforms.uMul.value = .55 + .45*a.s;
+  const {pos, FL, TR, N} = T, j0 = blowS*.04;
+  for (let i = 0; i < N*3; i++) pos[i] = FL[i] + (TR[i] - FL[i])*e + (j0 ? (Math.random() - .5)*j0 : 0);
+  T.geo.attributes.position.needsUpdate = true;
+  // 慢慢转过来，才看得出它越来越立体
+  T.group.rotation.y = e*Math.PI*.85 + Math.sin(t/260)*blowS*.18;
+  T.group.rotation.x = Math.sin(t/330)*blowS*.05;
+  T.star.position.y = 1.95; T.star.scale.setScalar(.45 + .4*e + blowS*.1);
+  T.uniforms.uTime.value = t/1000;
+  T.renderer.render(T.scene, T.camera);
+}
+
+/* ---------- 第 3 幕：3D 粒子树 ---------- */
+let T = null, treeState = 'flat', rotVel = .004, camZ = 7.6, tilt = 0, lastV = 0, blessI = 0;
+let dragLX = null, dragLY = null, holdT = 0, holdFor = '', vT = 0;
+function go3D(){
+  if (stage === 'tree') return; stage = 'tree'; holding = false; chime([1047,1319,1568,2093]);
+  $('#letterStage').classList.add('hidden'); $('#snow').classList.add('hidden');
+  if (!T) init3D();
+  const gl = $('#gl'); gl.classList.remove('hidden'); gl.style.opacity = 1; $('#treeUI').classList.remove('hidden');
+  T.pos.set(T.TR); treeState = 'tree'; rotVel = .06;
+  T.from = {p:T.group.position.clone(), s:T.group.scale.x}; T.tIn = 0;
+  setTimeout(() => Music.start(), 900);
+  setTimeout(() => celebrate(), 2600);
+}
+function init3D(){
+  const canvas = $('#gl');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, .1, 100); camera.position.set(0, .2, camZ);
+  const group = new THREE.Group(); scene.add(group);
+  const uniforms = {uTime:{value:0}, uScale:{value:300}, uMul:{value:1}};
+  const mat = new THREE.ShaderMaterial({uniforms, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:`attribute float aSize;attribute vec3 aColor;attribute float aPhase;uniform float uTime;uniform float uScale;uniform float uMul;varying vec3 vC;
+      void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float tw=1.0+0.35*sin(uTime*2.6+aPhase);gl_PointSize=aSize*uScale*uMul*tw/-mv.z;gl_Position=projectionMatrix*mv;vC=aColor;}`,
+    fragmentShader:`varying vec3 vC;void main(){float d=length(gl_PointCoord-0.5);float a=smoothstep(0.5,0.0,d);a=a*a;gl_FragColor=vec4(vC*a*1.4,a);}`});
+
+  const TR = [], C = [], S = [], PH = [], K = [];
+  const R = h => 1.6*(1-h)*(.7 + .3*(1-((h*4)%1)));
+  const add = (x,y,z,r,g,b,s) => { TR.push(x,y,z); C.push(r,g,b); S.push(s); PH.push(Math.random()*6.28); K.push(.018+Math.random()*.05); };
+  for (let i = 0; i < 5200; i++) {
+    const h = 1 - Math.sqrt(Math.random()), y = -1.5 + h*3.3, rr = R(h)*(.5 + .5*Math.sqrt(Math.random())), a = Math.random()*6.283;
+    if (Math.random() < .07) add(rr*Math.cos(a), y, rr*Math.sin(a), 1, .82, .4, .1);
+    else { const l = .25 + Math.random()*.3; add(rr*Math.cos(a), y, rr*Math.sin(a), .12*l*2, .55*l*2, .3*l*2, .09 + Math.random()*.07); }
+  }
+  const ORN = [[1,.25,.25],[1,.8,.35],[.45,.7,1],[1,.5,.75],[.9,.95,1]];
+  for (let i = 0; i < 170; i++) {
+    const h = Math.random()*.9, y = -1.5 + h*3.3, rr = R(h)*1.02, a = Math.random()*6.283, c = ORN[i%5];
+    add(rr*Math.cos(a), y, rr*Math.sin(a), c[0], c[1], c[2], .32 + Math.random()*.16);
+  }
+  for (let i = 0; i < 900; i++) {
+    const t = i/900, h = t*.94, a = t*6*6.283, rr = R(h)*1.04 + (Math.random()-.5)*.04;
+    add(rr*Math.cos(a), -1.5 + h*3.3 + (Math.random()-.5)*.04, rr*Math.sin(a), 1, .9, .65, .13);
+  }
+  for (let i = 0; i < 260; i++) { const a = Math.random()*6.283, rr = Math.random()*.2; add(rr*Math.cos(a), -1.5 - Math.random()*.45, rr*Math.sin(a), .5, .3, .15, .1); }
+
+  const N = TR.length/3, FL = new Float32Array(TR), SC = new Float32Array(N*3);
+  for (let i = 0; i < N; i++) {
+    FL[i*3+2] *= .03;
+    const u = Math.random()*2-1, th = Math.random()*6.283, rr = 3 + Math.random()*3.5, q = Math.sqrt(1-u*u);
+    SC[i*3] = rr*q*Math.cos(th); SC[i*3+1] = rr*u*.75; SC[i*3+2] = rr*q*Math.sin(th);
+  }
+  const pos = new Float32Array(FL);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(C), 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(S), 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(new Float32Array(PH), 1));
+  group.add(new THREE.Points(geo, mat));
+
+  // 顶部的星星
+  const sc2 = document.createElement('canvas'); sc2.width = sc2.height = 256; const g2 = sc2.getContext('2d');
+  const rg = g2.createRadialGradient(128,128,0,128,128,128); rg.addColorStop(0,'rgba(255,230,150,.9)'); rg.addColorStop(.35,'rgba(255,200,90,.25)'); rg.addColorStop(1,'rgba(255,200,90,0)');
+  g2.fillStyle = rg; g2.fillRect(0,0,256,256); g2.beginPath();
+  for (let i = 0; i < 10; i++) { const r = i%2 ? 26 : 62, a = -Math.PI/2 + i*Math.PI/5; g2.lineTo(128 + r*Math.cos(a), 128 + r*Math.sin(a)); }
+  g2.closePath(); g2.fillStyle = '#ffe08a'; g2.shadowColor = '#fff3c4'; g2.shadowBlur = 20; g2.fill();
+  const star = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sc2), blending:THREE.AdditiveBlending, depthWrite:false, transparent:true}));
+  star.position.set(0, 1.95, 0); group.add(star);
+
+  // 礼花
+  const NS = 500, spPos = new Float32Array(NS*3), spVel = new Float32Array(NS*3), spLife = new Float32Array(NS), spSize = new Float32Array(NS), spCol = new Float32Array(NS*3);
+  for (let i = 0; i < NS; i++) { const c = ORN[i%5]; spCol.set(i%3 ? [1,.85,.45] : c, i*3); }
+  const spGeo = new THREE.BufferGeometry();
+  spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3)); spGeo.setAttribute('aColor', new THREE.BufferAttribute(spCol, 3));
+  spGeo.setAttribute('aSize', new THREE.BufferAttribute(spSize, 1)); spGeo.setAttribute('aPhase', new THREE.BufferAttribute(new Float32Array(NS), 1));
+  group.add(new THREE.Points(spGeo, mat));
+
+  // 3D 雪
+  const NW = 700, wPos = new Float32Array(NW*3), wSp = new Float32Array(NW);
+  for (let i = 0; i < NW; i++) { wPos[i*3] = (Math.random()-.5)*16; wPos[i*3+1] = (Math.random()-.5)*10; wPos[i*3+2] = -6 + Math.random()*10; wSp[i] = .005 + Math.random()*.012; }
+  const wGeo = new THREE.BufferGeometry();
+  wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
+  wGeo.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(NW*3).fill(.75), 3));
+  wGeo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(NW).fill(.09), 1));
+  wGeo.setAttribute('aPhase', new THREE.BufferAttribute(new Float32Array(NW), 1));
+  scene.add(new THREE.Points(wGeo, mat));
+
+  function resize(){ renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+    uniforms.uScale.value = 300*renderer.getPixelRatio()*(innerHeight/800); if (camera.aspect < .7) camZ = Math.max(camZ, 10); }
+  resize(); addEventListener('resize', resize);
+
+  // 鼠标
+  let drag = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
+  canvas.addEventListener('pointermove', e => { if (!drag) return; const dx = (e.clientX-lx)*.01; group.rotation.y += dx; rotVel = dx*.5; tilt = clamp(tilt + (e.clientY-ly)*.005, -.6, .6); lx = e.clientX; ly = e.clientY; });
+  canvas.addEventListener('pointerup', () => { drag = false; canvas.style.cursor = 'grab'; });
+  canvas.addEventListener('wheel', e => { camZ = clamp(camZ + e.deltaY*.005, 4, 14); e.preventDefault(); }, {passive:false});
+  canvas.addEventListener('dblclick', () => treeState = treeState === 'scatter' ? 'tree' : 'scatter');
+
+  function burst(){ for (let i = 0; i < NS; i++) { spPos[i*3] = star.position.x; spPos[i*3+1] = star.position.y; spPos[i*3+2] = star.position.z;
+      const u = Math.random()*2-1, th = Math.random()*6.283, q = Math.sqrt(1-u*u), sp = .02 + Math.random()*.05;
+      spVel[i*3] = q*Math.cos(th)*sp; spVel[i*3+1] = u*sp + .02; spVel[i*3+2] = q*Math.sin(th)*sp; spLife[i] = .7 + Math.random()*.3; } }
+
+  T = {renderer, scene, camera, group, uniforms, pos, FL, SC, TR:new Float32Array(TR), K:new Float32Array(K), N, star, geo, spGeo, spPos, spVel, spLife, spSize, NS, wGeo, wPos, wSp, NW, burst};
+}
+function celebrate(){
+  if (!T) return; T.burst(); chime([1568,2093,2637]);
+  const b = $('#bless'); b.classList.add('fade');
+  setTimeout(() => { b.textContent = CONFIG.blessings[blessI++ % CONFIG.blessings.length]; b.classList.remove('fade'); }, 350);
+}
+function handTree(dt, t){
+  ringP = 0; labelTxt = '';
+  if (!H.present) { dragLX = null; holdT = 0; return false; }
+  // 捏住拖动 = 抓住树转（左右）/ 拉近拉远（上下）
+  if (H.pinch) {
+    const x = curX/innerWidth, y = curY/innerHeight;
+    if (dragLX != null) {
+      const dx = x - dragLX, dy = y - dragLY;
+      T.group.rotation.y += dx*6;
+      rotVel = rotVel*.6 + dx*6*.4;
+      camZ = clamp(camZ + dy*10, 4, 14);
+    }
+    dragLX = x; dragLY = y; holdT = 0;
+    labelTxt = '转动中';
+    return true;
+  }
+  dragLX = null;
+  // 张开 / 握拳：手要基本静止，保持够久才生效
+  const g = H.stable, still = H.speed < .025;
+  let want = '';
+  if (g === 'open' && treeState !== 'scatter') want = 'open';
+  else if (g === 'fist' && treeState !== 'tree') want = 'fist';
+  if (want && still) { if (holdFor !== want) { holdFor = want; holdT = 0; } holdT += dt; }
+  else holdT = Math.max(0, holdT - dt*2);
+  if (holdT > 0) { ringP = holdT/1; labelTxt = holdFor === 'open' ? '保持张开…' : '保持握拳…'; }
+  if (holdT >= 1) { treeState = holdFor === 'open' ? 'scatter' : 'tree'; holdT = 0; chime(holdFor === 'open' ? [1760,2349] : [1175,1568]); }
+  // 比耶：保持 0.35 秒，1.5 秒冷却
+  if (g === 'victory') { vT += dt; if (vT > .35 && t - lastV > 1500) { lastV = t; vT = 0; celebrate(); } if (!holdT) { ringP = vT/.35; labelTxt = '✌'; } }
+  else vT = 0;
+  return false;
+}
+function treeLogic(dt, t){
+  const f = dt*60;
+  if (T.tIn < 1) {   // 从手绘树的位置飞到屏幕中央、放大
+    T.tIn = Math.min(1, T.tIn + dt/1.4); const e = 1 - Math.pow(1 - T.tIn, 3);
+    T.group.position.copy(T.from.p).multiplyScalar(1 - e);
+    const s = T.from.s + (1 - T.from.s)*e; T.group.scale.setScalar(s); T.uniforms.uMul.value = .55 + .45*s;
+  }
+  const dragging = handTree(dt, t);
+  if (!dragging && treeState !== 'flat') rotVel += (.004 - rotVel)*.03*f;
+
+  const {pos, K, N} = T, tgt = treeState === 'scatter' ? T.SC : treeState === 'flat' ? T.FL : T.TR, sw = treeState === 'scatter';
+  for (let i = 0; i < N; i++) { const k = Math.min(1, K[i]*f), j = i*3;
+    pos[j] += (tgt[j]-pos[j])*k; pos[j+1] += (tgt[j+1] + (sw ? Math.sin(t/900 + i)*.15 : 0) - pos[j+1])*k; pos[j+2] += (tgt[j+2]-pos[j+2])*k; }
+  T.geo.attributes.position.needsUpdate = true;
+
+  const sy = treeState === 'scatter' ? 3.4 : 1.95; T.star.position.y += (sy - T.star.position.y)*.05*f;
+  const ss = (treeState === 'flat' ? .5 : .85) + Math.sin(t/400)*.06; T.star.scale.set(ss, ss, ss);
+
+  for (let i = 0; i < T.NS; i++) { if (T.spLife[i] <= 0) { T.spSize[i] = 0; continue; } const j = i*3;
+    T.spPos[j] += T.spVel[j]*f; T.spPos[j+1] += T.spVel[j+1]*f; T.spPos[j+2] += T.spVel[j+2]*f;
+    T.spVel[j+1] -= .0007*f; T.spVel[j] *= .985; T.spVel[j+2] *= .985; T.spLife[i] -= .011*f; T.spSize[i] = Math.max(0, T.spLife[i])*.28; }
+  T.spGeo.attributes.position.needsUpdate = true; T.spGeo.attributes.aSize.needsUpdate = true;
+
+  for (let i = 0; i < T.NW; i++) { const j = i*3; T.wPos[j+1] -= T.wSp[i]*f; T.wPos[j] += Math.sin(t/1500 + i)*.002; if (T.wPos[j+1] < -5) T.wPos[j+1] = 5; }
+  T.wGeo.attributes.position.needsUpdate = true;
+
+  if (!dragging) T.group.rotation.y += rotVel*f;
+  T.group.rotation.x += (tilt*.5 - T.group.rotation.x)*.08;
+  T.camera.position.z += (camZ - T.camera.position.z)*.08;
+  T.uniforms.uTime.value = t/1000;
+  T.renderer.render(T.scene, T.camera);
+}
+
+/* ---------- 开场 & 主循环 ---------- */
+function begin(useCam){ ensureAudio(); stage = 'env'; $('#intro').classList.add('hidden'); if (useCam) startCamera(); else $('#tipText').textContent = '用鼠标按住金色圆圈，往右拖'; }
+$('#startCam').onclick = () => begin(true);
+$('#startMouse').onclick = () => begin(false);
+$('#again').onclick = () => location.reload();
+addEventListener('resize', sizeSnow);
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now;
+  if (stage !== 'tree') drawSnow(dt, now);
+  if (stage === 'env') envLogic(dt);
+  else if (stage === 'letter') blowLogic(dt, now);
+  else if (stage === 'tree') treeLogic(dt, now);
+  updateCursor();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
