@@ -42,7 +42,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <section id="intro" class="stage">
   <div class="box">
     <h1 class="hand">有一封给你的信</h1>
-    <p>打开摄像头，把手放到镜头前。用拇指和食指<b>捏住</b>信封左上角的撕口，<b>捏着不放</b>，慢慢往右拉，信封就会跟着你的手一点点撕开。</p>
+    <p>打开摄像头，把手放到镜头前。先用手掌<b>捂化</b>信封上的火漆，再用拇指和食指<b>捏住</b>左上角的撕口，慢慢往右拉开。信是用隐形墨水写的，要用手<b>抹一抹</b>才看得见。</p>
     <button class="primary" id="startCam">打开摄像头，开始</button><br>
     <button class="ghost" id="startMouse">不用摄像头，用鼠标玩</button>
     <small>画面只在你的浏览器里做手势识别，不会上传。</small>
@@ -72,6 +72,17 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #tearBar{width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin:10px auto 0;overflow:hidden}
 #tearBar i{display:block;height:100%;width:0;background:var(--gold)}
 #envStage .col{display:flex;flex-direction:column;align-items:center}
+#seal{position:absolute;left:50%;top:57.75%;width:15%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:7;touch-action:none;cursor:pointer;--w:0;--jx:0px;--jy:0px}
+#seal svg{width:100%;height:100%;display:block;overflow:visible;transform:translate(var(--jx),var(--jy));transition:transform .9s cubic-bezier(.3,.7,.3,1);filter:saturate(calc(1 + var(--w)*1.2)) hue-rotate(calc(var(--w)*-28deg)) brightness(calc(1 + var(--w)*.35))}
+#seal .heat{position:absolute;inset:-70%;border-radius:50%;background:radial-gradient(circle,rgba(255,150,50,.8),rgba(255,90,30,.28) 38%,transparent 68%);opacity:var(--w);pointer-events:none}
+#seal.melt svg{transform:scale(1.14,.84) translateY(9%)}
+#seal .drip{opacity:0;transition:opacity .6s .3s}
+#seal.melt .drip{opacity:1}
+#seal.melt .heat{opacity:0;transition:opacity 1.2s}
+#sealTip{position:absolute;left:50%;top:-40px;transform:translateX(-50%);white-space:nowrap;font-size:14px;color:#ffe9b0;background:rgba(10,22,40,.8);padding:2px 10px;border-radius:10px;pointer-events:none;animation:bobS 1.6s ease-in-out infinite}
+@keyframes bobS{50%{transform:translate(-50%,-4px)}}
+#seal.melt #sealTip{display:none}
+#grip.locked{opacity:0!important}
 </style>
 <section id="envStage" class="stage">
   <div class="col">
@@ -82,9 +93,14 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
       <div class="layer" id="stripRest"></div>
       <div class="layer" id="stripTorn"></div>
       <svg class="tear" viewBox="0 0 440 284"><path id="tearPath" fill="none" stroke="#fff6d6" stroke-width="2.5" stroke-linejoin="round"/></svg>
-      <div id="grip"><span>在这里捏住</span></div>
+      <div id="grip" class="locked"><span>在这里捏住</span></div>
+      <div id="seal"><svg viewBox="-40 -40 80 80" aria-label="火漆印"><defs><radialGradient id="sl2" cx=".4" cy=".35"><stop offset="0" stop-color="#f2d27c"/><stop offset="1" stop-color="#b88a2c"/></radialGradient></defs>
+        <path class="drip" d="M-7 24 Q-6 41 0 43 Q6 41 7 24Z" fill="#c9962f"/><path class="drip" d="M17 18 Q19 30 22 31 Q25 29 24 16Z" fill="#c9962f"/>
+        <path d="M0-31 C12-32 25-24 29-12 C33 0 30 14 22 23 C13 32 -2 33 -14 28 C-26 23 -32 10 -30 -3 C-28 -18 -14 -30 0 -31Z" fill="url(#sl2)" stroke="#8e6a1e" stroke-width="2"/>
+        <circle r="22" fill="none" stroke="#8e6a1e" stroke-width="1" stroke-dasharray="2 3"/>
+        <text y="8" text-anchor="middle" font-size="21" fill="#6b4c12" font-family="Ma Shan Zheng,KaiTi,serif">圣诞</text></svg><i class="heat"></i><span id="sealTip">用手掌捂住火漆</span></div>
     </div>
-    <div id="envTip"><span id="tipText">捏住左上角的金色圆圈，捏着不放，往右拉</span><div id="tearBar"><i></i></div></div>
+    <div id="envTip"><span id="tipText">先用手掌捂住中间的火漆，把它捂化</span><div id="tearBar"><i></i></div></div>
   </div>
 </section>
 
@@ -95,6 +111,13 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .letter h2{font-weight:400;font-size:inherit;margin:0;color:var(--red2)}
 .letter p{margin:0;text-indent:2em}
 .letter .sign{text-align:right;margin-top:8px;text-indent:0}
+.letter{position:relative}
+.letter.rubbing{touch-action:none;cursor:grab}
+.letter .ch{opacity:0;color:#a0522d;text-shadow:0 0 6px rgba(255,150,60,.55)}
+.letter .ch.done{color:inherit;text-shadow:none;transition:color 1.6s,text-shadow 1.6s,opacity .6s}
+#inkTip{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#8a6a4a;padding:24px;pointer-events:none;transition:opacity .8s}
+#inkTip small{display:block;margin-top:6px;font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#a08a70}
+.inkBar{text-align:center;margin-top:14px}
 @keyframes rise{from{opacity:0;transform:translateY(60px) rotate(-.6deg)}}
 .sketchWrap{text-align:center;margin:48px auto 0;max-width:560px}
 #sketch{width:min(320px,70vw,38vh);height:auto;transform-origin:50% 92%;overflow:visible;will-change:transform,opacity}
@@ -118,8 +141,9 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 </style>
 <section id="letterStage" class="stage hidden">
   <article class="letter hand" id="letter"></article>
-  <div class="down">往下看，信纸下面还画了点东西</div>
-  <div class="sketchWrap">
+  <div class="inkBar"><button class="ghost" id="inkSkip">看不清？直接显示全部</button></div>
+  <div class="down" style="display:none">往下看，信纸下面还画了点东西</div>
+  <div class="sketchWrap" style="display:none">
     <svg id="sketch" viewBox="0 0 300 330" aria-label="手绘圣诞树">
       <defs><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter></defs>
       <g filter="url(#rough)">
@@ -155,7 +179,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #treeUI{z-index:8;pointer-events:none}
 #bless{position:absolute;left:0;right:0;top:7vh;text-align:center;font-size:clamp(30px,6vw,52px);line-height:1.1;color:#ffe7a8;text-shadow:0 0 18px rgba(255,200,90,.6);transition:opacity .8s,transform .8s}
 #bless.fade{opacity:0;transform:translateY(-10px)}
-#hints{position:absolute;left:16px;bottom:16px;max-width:330px;background:rgba(8,18,34,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.75;pointer-events:auto}
+#hints{position:absolute;left:16px;bottom:16px;max-width:380px;background:rgba(8,18,34,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.75;pointer-events:auto}
 #hints b{color:var(--gold);font-weight:600;display:inline-block;min-width:8.5em}
 #hints .m{color:#8fa0b8;font-size:13px;margin-top:6px;line-height:1.5}
 #again{margin-top:8px;background:rgba(255,255,255,.12);color:#e6ecf5;min-height:36px;padding:6px 16px;font-size:13px}
@@ -172,11 +196,52 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #hints.mini{padding:6px;right:auto!important}
 @media(max-width:600px){#bless{top:calc(16px + 64px)}}
 #hints.mini #hintsToggle{margin:0}
-@media(max-width:600px){#hints{right:130px;max-width:none;font-size:13px;left:12px;bottom:12px}#hints b{min-width:7.5em}#tools{right:12px;bottom:12px}}
+@media(max-width:600px){#hints{right:130px;max-width:none;font-size:13px;left:12px;bottom:12px}#hints b{min-width:7.5em}#tools{right:12px;bottom:12px}#tools button{min-height:40px;padding:8px 16px}}
+#fx{z-index:7;pointer-events:none}
+#gift{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:110px;text-align:center;pointer-events:auto;cursor:pointer}
+#gift svg{width:78px;height:78px;display:block;margin:0 auto;overflow:visible;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+#gift.bump svg{animation:bump .35s ease}
+@keyframes bump{50%{transform:scale(1.12)}}
+#lid{transform-box:fill-box;transform-origin:20% 100%;transition:transform .8s cubic-bezier(.3,1.6,.5,1)}
+#gift.open #lid{transform:translate(-6px,-26px) rotate(-24deg)}
+#gift .glow{opacity:0;transition:opacity .8s}
+#gift.open .glow{opacity:1}
+#giftCount{display:inline-block;margin-top:2px;font-size:13px;color:#ffe9b0;background:rgba(8,18,34,.65);padding:1px 10px;border-radius:10px;white-space:nowrap}
+@media(max-width:600px){#gift{bottom:64px}}
+#wishTip{position:absolute;left:12px;right:12px;top:calc(7vh + 70px);text-align:center;color:#ffe9b0;font-size:15px;pointer-events:none;transition:opacity .4s;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+@media(max-width:600px){#wishTip{top:140px}}
+#countdown{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+#countdown b{display:block;font-size:120px;line-height:1;color:#fff;font-weight:300;text-shadow:0 0 30px rgba(255,220,150,.9)}
+#countdown span{color:#ffe9b0;font-size:17px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:55}
+#flash.go{animation:flash .55s ease-out}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,12,24,.72);padding:16px;transition:opacity .35s}
+.modal.hidden{visibility:hidden}
+.sheet{background:var(--paper);color:var(--ink);border-radius:14px;padding:22px;width:min(440px,100%);box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.sheet h3{margin:0 0 12px;font-weight:400;font-size:30px;line-height:1.2;color:var(--red2)}
+.sheet .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.ghost2{background:#efe6d3;color:var(--ink)}
+.btnlink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 22px;border-radius:999px;text-decoration:none}
+#wishText{width:100%;font:22px/1.6 "Ma Shan Zheng","Kaiti SC","KaiTi",serif;color:var(--ink);background:#fffdf6;border:1px solid #d8c9ad;border-radius:10px;padding:10px 12px;resize:none;-webkit-user-select:text;user-select:text}
+#wishText:focus{outline:2px solid var(--gold)}
+.sheet.photo{width:min(460px,100%);padding:14px}
+#photoImg{display:block;width:100%;max-height:66vh;object-fit:contain;border-radius:6px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.note{margin:8px 0 0;font-size:13px;color:#8a7a66;text-align:center}
+#giftNote{font-size:24px;line-height:1.8;margin:0}
 </style>
 <canvas id="gl" class="stage hidden"></canvas>
+<canvas id="fx" class="stage hidden"></canvas>
 <section id="treeUI" class="stage hidden">
   <div id="bless" class="hand fade">圣诞快乐</div>
+  <div id="wishTip"></div>
+  <div id="countdown" class="hidden"><b></b><span></span></div>
+  <div id="gift" title="接满雪花打开礼物"><svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle class="glow" cx="50" cy="44" r="42" fill="rgba(255,214,120,.45)"/>
+    <rect x="17" y="46" width="66" height="44" rx="3" fill="#b8232e"/><rect x="45" y="46" width="10" height="44" fill="#e9c46a"/>
+    <g id="lid"><rect x="12" y="32" width="76" height="15" rx="3" fill="#d63a44"/><rect x="45" y="32" width="10" height="15" fill="#f1cf6b"/>
+      <path d="M50 32 C38 14 22 18 29 27 C33 32 44 32 50 32 C56 32 67 32 71 27 C78 18 62 14 50 32Z" fill="#f1cf6b"/></g>
+  </svg><span id="giftCount">接住雪花 <b>0</b>/20</span></div>
   <button id="musicBtn" aria-label="背景音乐开关"><span class="bars"><i></i><i></i><i></i></span><span id="musicTxt">音乐：开</span></button>
   <div id="hints">
     <div><b>捏住 + 左右拖</b>转动圣诞树，松手会顺势再转一会儿</div>
@@ -184,11 +249,13 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     <div><b>张开手掌停 1 秒</b>散成一片星河</div>
     <div><b>握拳停 1 秒</b>聚回圣诞树</div>
     <div><b>比个耶 ✌</b>放礼花、换一句祝福</div>
-    <div class="m">手势旁的圆环走满才会生效，晃动的手不会误触发。<br>鼠标：拖动旋转 · 滚轮缩放 · 双击散开/聚拢 · 空格放礼花</div>
+    <div><b>手碰大雪花</b>接住它，攒满 20 片打开礼物</div>
+    <div><b>许个愿 / 拍合影</b>点右下角的按钮</div>
+    <div class="m">手势旁的圆环走满才会生效，晃动的手不会误触发。<br>鼠标：拖动旋转 · 滚轮缩放 · 双击散开/聚拢 · 空格放礼花 · 鼠标划过大雪花接住它</div>
     <button id="again">再拆一次</button>
     <button id="hintsToggle">收起说明</button>
   </div>
-  <div id="tools"><button id="fxBtn">放礼花</button><button id="modeBtn">散开</button></div>
+  <div id="tools"><button id="wishBtn">许个愿</button><button id="photoBtn">拍合影</button><button id="fxBtn">放礼花</button><button id="modeBtn">散开</button></div>
 </section>
 
 <!-- ============ 摄像头小窗 & 手指光标 ============ -->
@@ -211,6 +278,15 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media(max-width:600px){#cam{width:120px}#cam .v{height:90px}}
 </style>
 <div id="cam"><div class="v"><video id="video" playsinline muted></video><canvas id="camCv" width="320" height="240"></canvas></div><div id="camStatus">正在打开摄像头…</div></div>
+<div id="flash"></div>
+<div id="wishModal" class="modal hidden"><form class="sheet" id="wishForm"><h3 class="hand">许个愿吧</h3>
+  <textarea id="wishText" maxlength="30" rows="3" placeholder="写下一个心愿，最多 30 个字"></textarea>
+  <div class="row"><button type="button" class="ghost2" id="wishCancel">取消</button><button type="submit" class="primary">挂到树上</button></div></form></div>
+<div id="giftModal" class="modal hidden"><div class="sheet"><h3 class="hand">礼物盒里有一张小纸条</h3><p id="giftNote" class="hand"></p>
+  <div class="row"><button class="primary" id="giftClose">收下啦</button></div></div></div>
+<div id="photoModal" class="modal hidden"><div class="sheet photo"><img id="photoImg" alt="圣诞合影">
+  <p class="note">手机上也可以长按照片保存</p>
+  <div class="row"><button class="ghost2" id="photoClose">关闭</button><button class="ghost2" id="photoAgain">再拍一张</button><a class="primary btnlink" id="photoSave" download="圣诞合影.jpg">保存照片</a></div></div></div>
 <div id="cursor"><svg viewBox="0 0 60 60"><circle class="bg" cx="30" cy="30" r="25"/><circle id="ring" cx="30" cy="30" r="25" pathLength="1"/></svg><i></i><span id="curLabel"></span></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -232,7 +308,9 @@ const CONFIG = {
   blessings: ['圣诞快乐','平安喜乐','万事胜意','岁岁常欢愉','愿你被世界温柔以待','Merry Christmas'],
   // 背景音乐：留空 = 用内置的八音盒《Jingle Bells》；
   // 想用自己的歌，把 mp3 放在这个网页旁边，写上文件名，比如 'song.mp3'
-  music: ''
+  music: '',
+  // 接满雪花后，礼物盒里的悄悄话
+  gift: '谢谢你一片一片接住了雪花，就像接住了这一年里所有的小美好。新的一年，也想一直陪你看雪。'
 };
 const qs = new URLSearchParams(location.search);
 if (qs.get('to')) CONFIG.to = qs.get('to');
@@ -241,13 +319,25 @@ if (qs.get('from')) CONFIG.from = qs.get('from');
 const $ = s => document.querySelector(s);
 const MOBILE = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 记录鼠标 / 手指的位置，抹信纸、接雪花都用它
+const PTR = {x:-999, y:-999, t:0, down:false, type:'mouse', spd:0};
+addEventListener('pointermove', e => { PTR.spd = Math.hypot(e.clientX-PTR.x, e.clientY-PTR.y); PTR.x = e.clientX; PTR.y = e.clientY; PTR.t = performance.now(); PTR.type = e.pointerType; }, true);
+addEventListener('pointerdown', e => { PTR.down = true; PTR.x = e.clientX; PTR.y = e.clientY; PTR.t = performance.now(); PTR.type = e.pointerType; PTR.spd = 0; }, true);
+addEventListener('pointerup', () => PTR.down = false, true);
+addEventListener('pointercancel', () => PTR.down = false, true);
 let stage = 'intro';
 
 /* ---------- 信件内容 ---------- */
 const letter = $('#letter');
-const h2 = document.createElement('h2'); h2.textContent = CONFIG.to + '：'; letter.appendChild(h2);
-CONFIG.lines.forEach(t => { const p = document.createElement('p'); p.textContent = t; letter.appendChild(p); });
-const sg = document.createElement('p'); sg.className = 'sign'; sg.textContent = '—— ' + CONFIG.from + '，' + CONFIG.date; letter.appendChild(sg);
+const inkSpans = [];
+const inkText = (el, txt) => { for (const ch of txt) { const sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = ch; el.appendChild(sp); inkSpans.push({el:sp, v:0, x:0, y:0}); } };
+const h2 = document.createElement('h2'); inkText(h2, CONFIG.to + '：'); letter.appendChild(h2);
+CONFIG.lines.forEach(t => { const p = document.createElement('p'); inkText(p, t); letter.appendChild(p); });
+const sg = document.createElement('p'); sg.className = 'sign'; inkText(sg, '—— ' + CONFIG.from + '，' + CONFIG.date); letter.appendChild(sg);
+const inkTip = document.createElement('div'); inkTip.id = 'inkTip';
+inkTip.innerHTML = '<div>这是一封用隐形墨水写的信<small>用手在信纸上来回抹一抹，字会一点点显出来</small></div>';
+letter.appendChild(inkTip);
 $('#peek').textContent = CONFIG.to + '，展信佳 ……';
 
 /* ---------- 信封图形 ---------- */
@@ -259,8 +349,6 @@ const envSVG = `<svg viewBox="0 0 440 284"><defs>
 <rect width="440" height="284" rx="8" fill="url(#eg)"/>
 <path d="M0 284 L220 150 L440 284Z" fill="#a11c28"/><path d="M0 12 L180 160 L0 280Z" fill="#ad1f2c"/><path d="M440 12 L260 160 L440 280Z" fill="#ad1f2c"/>
 <path d="M0 6 Q0 0 8 0 L432 0 Q440 0 440 6 L232 168 Q220 176 208 168Z" fill="#c92e3f" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/></g>
-<circle cx="220" cy="164" r="30" fill="url(#sl)" stroke="#8e6a1e" stroke-width="2"/><circle cx="220" cy="164" r="23" fill="none" stroke="#8e6a1e" stroke-width="1" stroke-dasharray="2 3"/>
-<text x="220" y="173" text-anchor="middle" font-size="24" fill="#6b4c12" font-family="Ma Shan Zheng,KaiTi,serif">圣诞</text>
 <line x1="6" y1="52" x2="434" y2="52" stroke="#e9c46a" stroke-width="1.6" stroke-dasharray="5 5" opacity=".85"/>
 <path d="M0 46 L8 52 L0 58Z" fill="#7a0f18"/>
 <text x="300" y="262" font-size="20" fill="#f6dfa0" font-family="Ma Shan Zheng,KaiTi,serif">To ${CONFIG.to.replace(/[<>&"']/g,'')}</text></svg>`;
@@ -399,11 +487,11 @@ async function startCamera(){
     handLoop();
   } catch(e) {
     camStatus(e.message === 'nohands' ? '手势模型加载失败，可用鼠标' : '摄像头不可用，可用鼠标');
-    $('#tipText').textContent = '摄像头不可用：用' + (MOBILE ? '手指' : '鼠标') + '按住金色圆圈，往右拖';
+    sealHint = '摄像头不可用：用' + (MOBILE ? '手指' : '鼠标') + '按住中间的火漆，把它捂化'; $('#tipText').textContent = sealHint; $('#sealTip').textContent = '按住火漆';
   }
 }
 async function handLoop(){
-  const need = stage === 'env' || stage === 'tree';
+  const need = stage === 'env' || stage === 'tree' || (stage === 'letter' && !inkDone);
   if (!need || document.hidden || video.readyState < 2) { if (!need) H.present = false; setTimeout(handLoop, 200); return; }
   const t0 = performance.now();
   try { await hands.send({image:video}); } catch(e){}
@@ -484,14 +572,39 @@ function renderTear(){
 }
 renderTear();
 function gripScreen(){ const r = env.getBoundingClientRect(); return {r, x:r.left + tear*r.width, y:r.top + r.height*zig(tear*440)/284}; }
-env.addEventListener('pointerdown', e => { if (stage !== 'env' || opened) return; const g = gripScreen();
+env.addEventListener('pointerdown', e => { if (stage !== 'env' || opened || !sealOpen) return; const g = gripScreen();
   if (Math.hypot(e.clientX-g.x, e.clientY-g.y) < Math.max(60, g.r.width*.14)) { grab = 'mouse'; mouseX = e.clientX; env.setPointerCapture(e.pointerId); } });
 env.addEventListener('pointermove', e => { if (grab === 'mouse') mouseX = e.clientX; });
 const endMouse = () => { if (grab === 'mouse') grab = null; };
 env.addEventListener('pointerup', endMouse); env.addEventListener('pointercancel', endMouse);
 
+const sealEl = $('#seal');
+let sealOpen = false, warm = 0, sealPress = false, sealHint = '先用手掌捂住中间的火漆，把它捂化';
+sealEl.addEventListener('pointerdown', e => { if (stage !== 'env' || sealOpen) return; e.stopPropagation(); sealPress = true; ensureAudio(); sealEl.setPointerCapture(e.pointerId); });
+['pointerup','pointercancel'].forEach(t => sealEl.addEventListener(t, () => sealPress = false));
+function sealLogic(dt){
+  const r = sealEl.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2, R0 = r.width/2;
+  const dh = Math.hypot(curX - cx, curY - cy);
+  const handOn = H.present && !H.pinchRaw && dh < R0*2.4;
+  const on = handOn || sealPress;
+  warm = clamp(warm + (on ? dt/1.6 : -dt*.45), 0, 1);
+  sealEl.style.setProperty('--w', warm.toFixed(3));
+  const j = on ? warm*1.6 : 0;
+  sealEl.style.setProperty('--jx', ((Math.random()-.5)*j).toFixed(2) + 'px'); sealEl.style.setProperty('--jy', ((Math.random()-.5)*j).toFixed(2) + 'px');
+  tearSound(on ? .2 + warm*.4 : 0);   // 火漆被烘软时噼啪的小声音
+  ringP = handOn ? warm : 0;
+  labelTxt = handOn ? '捂热火漆…' : (H.present && dh < R0*6 ? '把手掌放到火漆上' : '');
+  $('#tipText').textContent = on ? '火漆在变软……再坚持一下' : warm > 0 ? '火漆还没化开，继续捂住它' : sealHint;
+  $('#tearBar i').style.width = (warm*100) + '%';
+  if (warm >= 1) {
+    sealOpen = true; sealEl.classList.add('melt'); sealEl.style.setProperty('--jx','0px'); sealEl.style.setProperty('--jy','0px');
+    tearSound(0); chime([784,1047,1319]); grip.classList.remove('locked'); tearKey = ''; ringP = 0; labelTxt = '';
+    $('#tipText').textContent = '火漆化开了！现在捏住左上角的金色圆圈，往右拉';
+  }
+}
 function envLogic(dt){
   if (opened) return;
+  if (!sealOpen) { sealLogic(dt); return; }
   const g = gripScreen();
   ringP = 0; labelTxt = '';
   if (!grab && H.present && H.pinchRaw && Math.hypot(curX-g.x, curY-g.y) < Math.max(70, g.r.width*.16)) grab = 'hand';
@@ -506,7 +619,8 @@ function envLogic(dt){
   grip.classList.toggle('held', !!grab);
   if (H.present && !grab) labelTxt = Math.hypot(curX-g.x, curY-g.y) < 120 ? '捏住' : '';
   gripLabel.textContent = grab ? '' : (tear > 0 ? '捏住这里继续撕' : '在这里捏住');
-  $('#tipText').textContent = grab ? '对，捏着不放，继续往右拉 →' : tear > 0 ? '松手了。重新捏住金色圆圈，继续往右拉' : '捏住左上角的金色圆圈，捏着不放，往右拉';
+  $('#tipText').textContent = grab ? '对，捏着不放，继续往右拉 →' : tear > 0 ? '松手了。重新捏住金色圆圈，继续往右拉' : '火漆化开了！现在捏住左上角的金色圆圈，往右拉';
+  if (!grab && tear === 0) $('#tearBar i').style.width = '0%';
   renderTear();
   if (tear >= .985) openEnvelope();
 }
@@ -516,10 +630,45 @@ function openEnvelope(){
   stripTorn.classList.add('gone'); stripTorn.style.transform = 'translate(18%, 520%) rotate(70deg)';
   setTimeout(() => $('#peek').classList.add('up'), 450);
   setTimeout(() => { env.style.transform = 'translateY(70vh)'; env.style.opacity = 0; }, 1800);
-  setTimeout(() => { stage = 'letter'; $('#envStage').classList.add('hidden'); $('#letterStage').classList.remove('hidden'); $('#sketch').classList.add('draw'); }, 2400);
+  setTimeout(() => { stage = 'letter'; inkStart = performance.now(); letter.classList.add('rubbing'); $('#envStage').classList.add('hidden'); $('#letterStage').classList.remove('hidden'); }, 2400);
 }
 
-/* ---------- 第 2 幕：吹气 ---------- */
+/* ---------- 第 2 幕（上）：隐形墨水，抹一抹字才显出来 ---------- */
+let inkDone = false, inkStart = 0, inkCacheT = 0;
+function cacheInk(){ const L = letter.getBoundingClientRect(); for (const c of inkSpans) { const r = c.el.getBoundingClientRect(); c.x = r.left + r.width/2 - L.left; c.y = r.top + r.height/2 - L.top; } }
+function inkLogic(dt, now){
+  ringP = 0; labelTxt = '';
+  if (now - inkStart < 1300) return;            // 信纸还在升起来
+  if (now - inkCacheT > 1500) { cacheInk(); inkCacheT = now; }
+  const L = letter.getBoundingClientRect();
+  let px = null, py = null, spd = 0, R0 = 60;
+  if (H.present && H.speed > .004) { px = curX; py = curY; spd = H.speed*innerWidth*.6; R0 = 85; }
+  else if ((PTR.type === 'mouse' || PTR.down) && now - PTR.t < 90) { px = PTR.x; py = PTR.y; spd = PTR.spd; R0 = MOBILE ? 58 : 62; }
+  if (H.present) labelTxt = '来回抹一抹';
+  let sum = 0;
+  if (px != null) {
+    const k = clamp(spd/10, .35, 1.6);
+    for (const c of inkSpans) {
+      if (c.v < 1) { const d = Math.hypot(px - (L.left + c.x), py - (L.top + c.y));
+        if (d < R0) { c.v = Math.min(1, c.v + dt*4.5*k*(1 - d/R0*.7)); c.el.style.opacity = c.v.toFixed(2); if (c.v >= 1) c.el.classList.add('done'); } }
+      sum += c.v;
+    }
+  } else for (const c of inkSpans) sum += c.v;
+  const frac = sum/inkSpans.length;
+  inkTip.style.opacity = frac > .05 ? 0 : 1;
+  if (frac > .7) finishInk();
+}
+function finishInk(){
+  if (inkDone) return; inkDone = true; chime([1047,1319,1568]); H.present = false;
+  inkSpans.forEach((c, i) => { if (c.v < 1) setTimeout(() => { c.el.style.opacity = 1; c.el.classList.add('done'); }, i*6); });
+  letter.classList.remove('rubbing'); inkTip.style.opacity = 0; $('#inkSkip').parentNode.style.display = 'none';
+  setTimeout(() => { $('.down').style.display = ''; $('.sketchWrap').style.display = ''; }, 900);
+}
+$('#inkSkip').onclick = () => finishInk();
+const drawIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { $('#sketch').classList.add('draw'); drawIO.disconnect(); } }, {threshold:.35});
+drawIO.observe($('#sketch'));
+
+/* ---------- 第 2 幕（下）：吹气 ---------- */
 let analyser = null, tbuf, fbuf, holding = false, blowS = 0, meter = 0, grow = 0;
 let noiseFloor = .01, calib = [], calibrating = false;
 const focusTree = () => $('.sketchWrap').scrollIntoView({behavior:'smooth', block:'end'});
@@ -560,22 +709,21 @@ hb.addEventListener('touchcancel', () => setHold(false));
 hb.addEventListener('contextmenu', e => e.preventDefault());
 hb.addEventListener('mousedown', () => { setHold(true); focusTree(); });
 addEventListener('mouseup', () => { if (holding) setHold(false); });
-addEventListener('keydown', e => { if (e.code === 'Space') { if (stage === 'letter') { holding = true; e.preventDefault(); } else if (stage === 'tree') { celebrate(); e.preventDefault(); } } });
-addEventListener('keyup', e => { if (e.code === 'Space') holding = false; });
+addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Space') { if (stage === 'letter') { holding = true; e.preventDefault(); } else if (stage === 'tree') { celebrate(); e.preventDefault(); } } });
+addEventListener('keyup', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Space') holding = false; });
 const sketch = $('#sketch');
+// 麦克风里的吹气力度 0~1：比环境噪音明显大、并且低频很足的气流声；轻轻吹就能到一半
+function micLevel(){
+  if (!analyser) return 0;
+  analyser.getFloatTimeDomainData(tbuf); let sum = 0; for (let i = 0; i < tbuf.length; i++) sum += tbuf[i]*tbuf[i];
+  const rms = Math.sqrt(sum/tbuf.length);
+  if (calibrating) { calib.push(rms); return 0; }
+  analyser.getByteFrequencyData(fbuf); let low = 0; for (let i = 1; i < 14; i++) low += fbuf[i]; low /= 13;
+  return rms > noiseFloor && low > 45 ? clamp((rms - noiseFloor)/.06, 0, 1) : 0;
+}
 function blowLogic(dt, t){
   ringP = 0; labelTxt = '';
-  let s = 0;
-  if (analyser) {
-    analyser.getFloatTimeDomainData(tbuf); let sum = 0; for (let i = 0; i < tbuf.length; i++) sum += tbuf[i]*tbuf[i];
-    const rms = Math.sqrt(sum/tbuf.length);
-    if (calibrating) calib.push(rms);
-    else {
-      analyser.getByteFrequencyData(fbuf); let low = 0; for (let i = 1; i < 14; i++) low += fbuf[i]; low /= 13;
-      // 吹气 = 比环境噪音明显大、并且低频很足的气流声；轻轻吹就能达到一半力度
-      if (rms > noiseFloor && low > 45) s = clamp((rms - noiseFloor)/.06, 0, 1);
-    }
-  }
+  let s = micLevel();
   if (holding) s = Math.max(s, .8);
   blowS += (s - blowS)*(s > blowS ? .35 : .12);
   // 力度越大长得越快；不吹时只会非常缓慢地往回缩一点
@@ -624,6 +772,8 @@ function go3D(){
   const gl = $('#gl'); gl.classList.remove('hidden'); gl.style.opacity = 1; $('#treeUI').classList.remove('hidden');
   T.pos.set(T.TR); treeState = 'tree'; rotVel = .06;
   T.from = {p:T.group.position.clone(), s:T.group.scale.x}; T.tIn = 0;
+  $('#fx').classList.remove('hidden'); autoHideHints();
+  setTimeout(() => toast('伸手去接飘下来的大雪花，攒满 20 片能打开礼物', 6000), 4200);
   setTimeout(() => Music.start(), 900);
   setTimeout(() => celebrate(), 2600);
 }
@@ -729,7 +879,21 @@ function init3D(){
       const u = Math.random()*2-1, th = Math.random()*6.283, q = Math.sqrt(1-u*u), sp = .02 + Math.random()*.05;
       spVel[i*3] = q*Math.cos(th)*sp; spVel[i*3+1] = u*sp + .02; spVel[i*3+2] = q*Math.sin(th)*sp; spLife[i] = .7 + Math.random()*.3; } }
 
-  T = {renderer, scene, camera, group, uniforms, pos, FL, SC, TR:new Float32Array(TR), K:new Float32Array(K), N, star, geo, spGeo, spPos, spVel, spLife, spSize, NS, wGeo, wPos, wSp, NW, burst};
+  // 愿望飞走时的光点（放在场景里，不跟着树转）
+  const NT = MOBILE ? 300 : 600, tPos = new Float32Array(NT*3), tVel = new Float32Array(NT*3), tLife = new Float32Array(NT), tSize = new Float32Array(NT), tCol = new Float32Array(NT*3);
+  for (let i = 0; i < NT; i++) tCol.set(i%4 ? [1,.85,.5] : [1,1,1], i*3);
+  const tGeo = new THREE.BufferGeometry();
+  tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); tGeo.setAttribute('aColor', new THREE.BufferAttribute(tCol, 3));
+  tGeo.setAttribute('aSize', new THREE.BufferAttribute(tSize, 1)); tGeo.setAttribute('aPhase', new THREE.BufferAttribute(new Float32Array(NT), 1));
+  scene.add(new THREE.Points(tGeo, mat));
+  let tNext = 0;
+  function emit(p, n, sp){ for (let k = 0; k < n; k++) { const i = tNext; tNext = (tNext + 1) % NT;
+    tPos[i*3] = p.x + (Math.random()-.5)*.2; tPos[i*3+1] = p.y + (Math.random()-.5)*.25; tPos[i*3+2] = p.z + (Math.random()-.5)*.2;
+    const u = Math.random()*2-1, th = Math.random()*6.283, q = Math.sqrt(1-u*u), v = sp*(.3 + Math.random()*.7);
+    tVel[i*3] = q*Math.cos(th)*v; tVel[i*3+1] = u*v; tVel[i*3+2] = q*Math.sin(th)*v; tLife[i] = 1; } }
+
+  T = {renderer, scene, camera, group, uniforms, pos, FL, SC, TR:new Float32Array(TR), K:new Float32Array(K), N, star, geo, spGeo, spPos, spVel, spLife, spSize, NS, wGeo, wPos, wSp, NW, burst,
+       tGeo, tPos, tVel, tLife, tSize, NT, emit};
 }
 function celebrate(){
   if (!T) return; T.burst(); chime([1568,2093,2637]);
@@ -794,6 +958,13 @@ function treeLogic(dt, t){
   for (let i = 0; i < T.NW; i++) { const j = i*3; T.wPos[j+1] -= T.wSp[i]*f; T.wPos[j] += Math.sin(t/1500 + i)*.002; if (T.wPos[j+1] < -5) T.wPos[j+1] = 5; }
   T.wGeo.attributes.position.needsUpdate = true;
 
+  wishLogic(dt, t);
+  for (let i = 0; i < T.NT; i++) { if (T.tLife[i] <= 0) { T.tSize[i] = 0; continue; } const j = i*3;
+    T.tPos[j] += T.tVel[j]*f; T.tPos[j+1] += T.tVel[j+1]*f; T.tPos[j+2] += T.tVel[j+2]*f;
+    T.tVel[j] *= .97; T.tVel[j+2] *= .97; T.tVel[j+1] = T.tVel[j+1]*.97 + .0006*f; T.tLife[i] -= .016*f; T.tSize[i] = Math.max(0, T.tLife[i])*.22; }
+  T.tGeo.attributes.position.needsUpdate = true; T.tGeo.attributes.aSize.needsUpdate = true;
+  flakeLogic(dt, t);
+
   if (!dragging) T.group.rotation.y += rotVel*f;
   T.group.rotation.x += (tilt*.5 - T.group.rotation.x)*.08;
   T.camera.position.z += (camZ - T.camera.position.z)*.08;
@@ -801,8 +972,174 @@ function treeLogic(dt, t){
   T.renderer.render(T.scene, T.camera);
 }
 
+/* ---------- 小提示 ---------- */
+let toastTimer = 0;
+function toast(msg, ms){ const w = $('#wishTip'); if (wish && wish.state === 'hung') return; w.textContent = msg; w.style.opacity = 1; clearTimeout(toastTimer); if (ms) toastTimer = setTimeout(() => { if (!(wish && wish.state === 'hung')) w.style.opacity = 0; }, ms); }
+function openModal(id){ $(id).classList.remove('hidden'); }
+function closeModal(id){ $(id).classList.add('hidden'); }
+
+/* ---------- 接雪花攒礼物 ---------- */
+const fx = $('#fx'), fctx = fx.getContext('2d'), FDPR = Math.min(devicePixelRatio, MOBILE ? 1.5 : 2);
+function sizeFx(){ fx.width = innerWidth*FDPR; fx.height = innerHeight*FDPR; fx.style.width = innerWidth + 'px'; fx.style.height = innerHeight + 'px'; }
+sizeFx(); addEventListener('resize', sizeFx);
+const GOAL = 20, giftEl = $('#gift');
+let bigFlakes = [], flyers = [], caught = 0, giftOpen = false, spawnT = 1.5;
+function flakeShape(c, r){
+  c.beginPath();
+  for (let k = 0; k < 6; k++) { const a = k*Math.PI/3, ca = Math.cos(a), sa = Math.sin(a), L = (x, y) => [x*ca - y*sa, x*sa + y*ca];
+    const seg = (x1,y1,x2,y2) => { const p = L(x1,y1), q = L(x2,y2); c.moveTo(p[0],p[1]); c.lineTo(q[0],q[1]); };
+    seg(0,0,0,-r); seg(0,-r*.55,-r*.26,-r*.8); seg(0,-r*.55,r*.26,-r*.8); seg(0,-r*.28,-r*.18,-r*.46); seg(0,-r*.28,r*.18,-r*.46); }
+  c.stroke();
+}
+function flakeLogic(dt, t){
+  const W = innerWidth, Hh = innerHeight, now = performance.now();
+  spawnT -= dt;
+  if (!giftOpen && spawnT <= 0 && bigFlakes.length < (MOBILE ? 4 : 5)) {
+    spawnT = .6 + Math.random()*.8;
+    bigFlakes.push({x:W*(.1 + Math.random()*.8), y:-30, vy:(MOBILE ? 55 : 45) + Math.random()*35, ph:Math.random()*6, r:(MOBILE ? 22 : 18) + Math.random()*8, rot:Math.random()*6, rv:(Math.random()-.5)*1.6});
+  }
+  const catchers = [];
+  if (H.present) catchers.push([curX, curY, 46]);
+  if ((PTR.type === 'mouse' || PTR.down) && now - PTR.t < 300) catchers.push([PTR.x, PTR.y, MOBILE ? 36 : 26]);
+  const b = giftEl.getBoundingClientRect(), bx = b.left + b.width/2, by = b.top + b.height*.35;
+  for (let i = bigFlakes.length - 1; i >= 0; i--) {
+    const f = bigFlakes[i]; f.y += f.vy*dt; f.rot += f.rv*dt; f.cx = f.x + Math.sin(t/900 + f.ph)*26;
+    if (!giftOpen && catchers.some(([cx, cy, rr]) => Math.hypot(cx - f.cx, cy - f.y) < f.r + rr)) {
+      bigFlakes.splice(i, 1); flyers.push({x0:f.cx, y0:f.y, x1:bx, y1:by, t:0, r:f.r, rot:f.rot});
+      chime([1760 + (caught % 5)*196]); continue;
+    }
+    if (f.y > Hh + 40) bigFlakes.splice(i, 1);
+  }
+  fctx.setTransform(FDPR, 0, 0, FDPR, 0, 0); fctx.clearRect(0, 0, W, Hh);
+  fctx.lineCap = 'round'; fctx.strokeStyle = 'rgba(236,246,255,.95)'; fctx.shadowColor = 'rgba(170,215,255,.95)'; fctx.shadowBlur = 12;
+  for (const f of bigFlakes) { fctx.save(); fctx.translate(f.cx, f.y); fctx.rotate(f.rot); fctx.lineWidth = 2.4; flakeShape(fctx, f.r); fctx.restore(); }
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const q = flyers[i]; q.t += dt/.7; const e = q.t < 1 ? q.t*q.t*(3 - 2*q.t) : 1;
+    const mx = (q.x0 + q.x1)/2, my = Math.min(q.y0, q.y1) - 140;
+    const x = (1-e)*(1-e)*q.x0 + 2*(1-e)*e*mx + e*e*q.x1, y = (1-e)*(1-e)*q.y0 + 2*(1-e)*e*my + e*e*q.y1;
+    fctx.save(); fctx.translate(x, y); fctx.rotate(q.rot + e*4); fctx.lineWidth = 2; flakeShape(fctx, q.r*(1 - .65*e)); fctx.restore();
+    if (q.t >= 1) { flyers.splice(i, 1); caught = Math.min(GOAL, caught + 1); giftBump(); if (caught >= GOAL && !giftOpen) openGift(); }
+  }
+}
+function giftBump(){ const cb = $('#giftCount b'); if (!cb) return; cb.textContent = caught; giftEl.classList.remove('bump'); void giftEl.offsetWidth; giftEl.classList.add('bump'); }
+function openGift(){
+  giftOpen = true; giftEl.classList.add('open'); $('#giftCount').textContent = '礼物打开啦'; celebrate(); chime([1047,1319,1568,2093,2637]);
+  setTimeout(() => { $('#giftNote').textContent = CONFIG.gift; openModal('#giftModal'); }, 900);
+}
+giftEl.onclick = () => { if (giftOpen) { $('#giftNote').textContent = CONFIG.gift; openModal('#giftModal'); } else toast('还差 ' + (GOAL - caught) + ' 片雪花，伸手去接飘下来的大雪花', 3000); };
+$('#giftClose').onclick = () => closeModal('#giftModal');
+
+/* ---------- 许愿挂签 ---------- */
+let wish = null;
+$('#wishBtn').onclick = () => {
+  if (wish && wish.state === 'hung') { releaseWish(); return; }
+  if (wish) return;
+  $('#wishText').value = ''; openModal('#wishModal'); setTimeout(() => $('#wishText').focus(), 60);
+};
+$('#wishCancel').onclick = () => closeModal('#wishModal');
+$('#wishForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#wishText').value.trim(); if (!v) { $('#wishText').focus(); return; } closeModal('#wishModal'); hangWish(v); });
+async function hangWish(text){
+  try { await document.fonts.load('34px "Ma Shan Zheng"'); } catch(e){}
+  const c = document.createElement('canvas'); c.width = 256; c.height = 360; const g = c.getContext('2d');
+  g.strokeStyle = '#d9b25a'; g.lineWidth = 3; g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 56); g.stroke();
+  g.shadowColor = 'rgba(255,210,120,.95)'; g.shadowBlur = 26; g.fillStyle = '#fff6df';
+  g.beginPath(); g.moveTo(58, 40); g.lineTo(198, 40); g.quadraticCurveTo(228, 40, 228, 70); g.lineTo(228, 310); g.quadraticCurveTo(228, 340, 198, 340); g.lineTo(58, 340); g.quadraticCurveTo(28, 340, 28, 310); g.lineTo(28, 70); g.quadraticCurveTo(28, 40, 58, 40); g.fill();
+  g.shadowBlur = 0; g.fillStyle = '#b8232e'; g.beginPath(); g.arc(128, 64, 8, 0, 7); g.fill();
+  g.fillStyle = '#3a2a1a'; g.font = '34px "Ma Shan Zheng","Kaiti SC",KaiTi,serif'; g.textAlign = 'center';
+  const lines = []; let cur = '';
+  for (const ch of text) { if (g.measureText(cur + ch).width > 168) { lines.push(cur); cur = ch; } else cur += ch; }
+  if (cur) lines.push(cur);
+  const y0 = 190 - (Math.min(lines.length, 5) - 1)*22;
+  lines.slice(0, 5).forEach((l, i) => g.fillText(l, 128, y0 + i*44));
+  g.font = '18px sans-serif'; g.fillStyle = '#b08a50'; g.fillText('— 我的心愿 —', 128, 322);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false}));
+  sp.scale.set(.72, 1.0, 1); sp.renderOrder = 10;
+  // 挂在当前正对着你的那一面
+  const a = T.group.rotation.y + Math.PI/2, h = .28 + Math.random()*.2, y = -1.5 + h*3.3, rr = 1.6*(1 - h)*.9 + .1;
+  sp.position.set(rr*Math.cos(a), y - .45, rr*Math.sin(a));
+  T.group.add(sp); wish = {sp, state:'hung', t:0, hold:0};
+  $('#wishBtn').textContent = '放飞愿望'; chime([1319,1760]);
+  const w = $('#wishTip'); clearTimeout(toastTimer); w.style.opacity = 1;
+  w.textContent = analyser ? '愿望挂上去了。对着麦克风吹口气，让它飞上天' : '愿望挂上去了。点右下角「放飞愿望」，让它飞上天';
+}
+function releaseWish(){
+  if (!wish || wish.state !== 'hung') return;
+  T.scene.attach(wish.sp); wish.state = 'fly'; wish.t = 0;
+  $('#wishBtn').textContent = '许个愿'; $('#wishTip').style.opacity = 0; chime([1568,2093,2637,3136]);
+}
+function wishLogic(dt, t){
+  if (!wish) return;
+  const sp = wish.sp;
+  if (wish.state === 'hung') {
+    const s = micLevel();
+    sp.material.rotation = Math.sin(t/500)*.08 + Math.sin(t/90)*s*.25;
+    if (s > .2) { wish.hold += dt; if (wish.hold > .45) releaseWish(); } else wish.hold = Math.max(0, wish.hold - dt);
+    return;
+  }
+  wish.t += dt;
+  sp.position.y += dt*(1.1 + wish.t*1.6); sp.position.x += Math.sin(wish.t*3)*dt*.35;
+  sp.material.rotation = Math.sin(wish.t*4)*.12; sp.material.opacity = clamp(1 - wish.t/2.4, 0, 1);
+  const k = Math.max(.2, 1 - wish.t*.25); sp.scale.set(.72*k, 1.0*k, 1);
+  T.emit(sp.position, MOBILE ? 2 : 4, .012);
+  if (wish.t > 2.4) { T.emit(sp.position, 80, .05); T.scene.remove(sp); sp.material.map.dispose(); sp.material.dispose(); wish = null; toast('愿望已经飞上天啦，一定会实现的', 3500); }
+}
+
+/* ---------- 圣诞合影 ---------- */
+let shooting = false;
+function shutter(){ if (!actx) return; const n = actx.createBuffer(1, actx.sampleRate*.08, actx.sampleRate), d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1)*Math.pow(1 - i/d.length, 4);
+  const s2 = actx.createBufferSource(), g = actx.createGain(); s2.buffer = n; g.gain.value = .5; s2.connect(g).connect(actx.destination); s2.start(); }
+async function takePhoto(){
+  if (shooting || !T) return; shooting = true; closeModal('#photoModal');
+  try { await document.fonts.load('60px "Ma Shan Zheng"'); } catch(e){}
+  const cd = $('#countdown'), hasCam = !!(video.srcObject && video.readyState >= 2);
+  cd.classList.remove('hidden');
+  for (const n of [3, 2, 1]) {
+    cd.querySelector('b').textContent = n;
+    cd.querySelector('span').textContent = hasCam ? (n === 3 ? '站到画面左边，给圣诞树留个位置' : n === 2 ? '比个耶也可以' : '笑一个') : '准备好了吗';
+    chime([n === 1 ? 1568 : 1175]); await sleep(900);
+  }
+  cd.classList.add('hidden');
+  const url = composePhoto(hasCam);
+  shutter(); const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+  $('#photoImg').src = url; $('#photoSave').href = url;
+  setTimeout(() => { openModal('#photoModal'); shooting = false; }, 450);
+}
+function composePhoto(hasCam){
+  const W = 900, HC = 1120, P = 50, S = 800, c = document.createElement('canvas'); c.width = W; c.height = HC; const g = c.getContext('2d');
+  g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, W, HC);
+  const bg = g.createRadialGradient(W/2, P + S*1.15, 40, W/2, P + S*.6, S); bg.addColorStop(0, '#24476e'); bg.addColorStop(.45, '#132a47'); bg.addColorStop(1, '#0a1628');
+  g.save(); g.beginPath(); g.rect(P, P, S, S); g.clip(); g.fillStyle = bg; g.fillRect(P, P, S, S);
+  if (hasCam && video.videoWidth) {
+    const vw = video.videoWidth, vh = video.videoHeight, k = Math.max(S/vw, S/vh);
+    g.save(); g.translate(P + S/2, P + S/2); g.scale(-1, 1); g.globalAlpha = .95; g.drawImage(video, -vw*k/2, -vh*k/2, vw*k, vh*k); g.restore();
+    g.fillStyle = 'rgba(10,22,40,.35)'; g.fillRect(P, P, S, S);
+  }
+  T.renderer.render(T.scene, T.camera);
+  const gc = T.renderer.domElement, gw = gc.width, gh = gc.height, side = Math.min(gw, gh);
+  g.globalCompositeOperation = 'lighter';
+  if (hasCam) g.drawImage(gc, (gw - side)/2, (gh - side)/2, side, side, P + S*.34, P + S*.12, S*.72, S*.72);
+  else g.drawImage(gc, (gw - side)/2, (gh - side)/2, side, side, P, P, S, S);
+  g.globalCompositeOperation = 'source-over'; g.restore();
+  const dt = new Date();
+  g.textAlign = 'center'; g.fillStyle = '#2b2420'; g.font = '64px "Ma Shan Zheng","Kaiti SC",KaiTi,serif';
+  g.fillText('Merry Christmas', W/2, P + S + 108);
+  g.fillStyle = '#8a6a4a'; g.font = '30px "Ma Shan Zheng","Kaiti SC",KaiTi,serif';
+  g.fillText(`${CONFIG.to} · ${dt.getFullYear()}.${dt.getMonth() + 1}.${dt.getDate()}`, W/2, P + S + 166);
+  [[120,'#c0392b'],[160,'#e9c46a'],[W - 160,'#e9c46a'],[W - 120,'#2f7a4f']].forEach(([x, col]) => { g.fillStyle = col; g.beginPath(); g.arc(x, P + S + 92, 7, 0, 7); g.fill(); });
+  return c.toDataURL('image/jpeg', .92);
+}
+$('#photoBtn').onclick = () => takePhoto();
+$('#photoAgain').onclick = () => takePhoto();
+$('#photoClose').onclick = () => closeModal('#photoModal');
+
 /* ---------- 开场 & 主循环 ---------- */
-function begin(useCam){ ensureAudio(); stage = 'env'; $('#intro').classList.add('hidden'); if (useCam) startCamera(); else $('#tipText').textContent = MOBILE ? '用手指按住金色圆圈，往右拖' : '用鼠标按住金色圆圈，往右拖'; }
+function begin(useCam){
+  ensureAudio(); stage = 'env'; $('#intro').classList.add('hidden');
+  if (useCam) startCamera();
+  else { sealHint = (MOBILE ? '先用手指' : '先用鼠标') + '按住中间的火漆，把它捂化'; $('#sealTip').textContent = '按住火漆'; inkTip.querySelector('small').textContent = (MOBILE ? '用手指' : '用鼠标') + '在信纸上来回抹一抹，字会一点点显出来'; }
+  $('#tipText').textContent = sealHint;
+}
 $('#startCam').onclick = () => begin(true);
 $('#startMouse').onclick = () => begin(false);
 function toggleScatter(){ treeState = treeState === 'scatter' ? 'tree' : 'scatter'; }
@@ -814,9 +1151,12 @@ if (MOBILE) {
   hT.style.display = 'inline-block'; hintsEl.classList.add('mini'); hT.textContent = '手势说明';
   $('#startMouse').textContent = '不用摄像头，用手指玩';
   $('#holdBtn').textContent = '没有麦克风？按住这里吹气';
-  $('#hints .m').textContent = '手指：拖动旋转 · 双指缩放 · 双击散开/聚拢';
+  $('#hints .m').textContent = '手指：拖动旋转 · 双指缩放 · 双击散开/聚拢 · 点大雪花接住它';
 }
 $('#again').onclick = () => location.reload();
+if (!MOBILE) hT.style.display = 'inline-block';
+let hintsAuto = false;
+function autoHideHints(){ if (hintsAuto || MOBILE) return; hintsAuto = true; setTimeout(() => { if (!hintsEl.classList.contains('mini')) hT.click(); }, 12000); }
 addEventListener('resize', sizeSnow);
 
 let last = performance.now();
@@ -824,7 +1164,7 @@ function frame(now){
   const dt = Math.min(.05, (now-last)/1000); last = now;
   if (stage !== 'tree') drawSnow(dt, now);
   if (stage === 'env') envLogic(dt);
-  else if (stage === 'letter') blowLogic(dt, now);
+  else if (stage === 'letter') (inkDone ? blowLogic(dt, now) : inkLogic(dt, now));
   else if (stage === 'tree') treeLogic(dt, now);
   updateCursor();
   requestAnimationFrame(frame);
