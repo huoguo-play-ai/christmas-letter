@@ -71,9 +71,9 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     <svg class="sprig" viewBox="0 0 84 40" aria-hidden="true"><path d="M42 26 C30 10 12 8 4 14 C12 16 14 22 10 28 C20 24 30 28 42 26Z" fill="#2f7a4f"/><path d="M42 26 C54 10 72 8 80 14 C72 16 70 22 74 28 C64 24 54 28 42 26Z" fill="#25664a"/><path d="M42 26 C30 10 12 8 4 14 M42 26 C54 10 72 8 80 14" fill="none" stroke="#7fb894" stroke-width="1" opacity=".6"/><circle cx="37" cy="28" r="5" fill="#d93a3f"/><circle cx="47" cy="28" r="5" fill="#c62f36"/><circle cx="42" cy="21" r="5" fill="#e04a4c"/><circle cx="40" cy="19.5" r="1.4" fill="#fff" opacity=".7"/></svg>
     <h1 class="hand foil">有一封给你的信</h1>
     <p>打开摄像头，把手放到镜头前。用拇指和食指<b>捏住</b>信封左上角的撕口，慢慢往右拉开。信是用隐形墨水写的，要用手<b>抹一抹</b>才看得见。</p>
-    <button class="primary" id="startCam">打开摄像头，开始</button><br>
+    <button class="primary" id="startCam">打开摄像头和麦克风，开始</button><br>
     <button class="ghost" id="startMouse">不用摄像头，用鼠标玩</button>
-    <small>画面只在你的浏览器里做手势识别，不会上传。</small>
+    <small>摄像头用来认手势，麦克风用来感受你吹的气。画面和声音都只在你的浏览器里处理，不会上传。</small>
   </div>
 </section>
 
@@ -643,8 +643,12 @@ let hands = null, handsReady = false;
 async function startCamera(){
   $('#cam').classList.add('on');
   try {
-    const s = await navigator.mediaDevices.getUserMedia({video:{width:MOBILE ? 320 : 640, height:MOBILE ? 240 : 480, facingMode:'user'}, audio:false});
-    video.srcObject = s; await video.play();
+    const vc = {width:MOBILE ? 320 : 640, height:MOBILE ? 240 : 480, facingMode:'user'};
+    let s;
+    try { s = await navigator.mediaDevices.getUserMedia({video:vc, audio:MIC_C}); }
+    catch(e) { s = await navigator.mediaDevices.getUserMedia({video:vc, audio:false}); }   // 没有麦克风或麦克风被拒，就只开摄像头
+    const at = s.getAudioTracks(); if (at.length) attachMic(new MediaStream(at));
+    video.srcObject = new MediaStream(s.getVideoTracks()); await video.play();
     if (typeof Hands === 'undefined') throw new Error('nohands');
     camStatus('正在加载手势模型…');
     hands = new Hands({locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
@@ -816,26 +820,34 @@ let analyser = null, tbuf, fbuf, holding = false, blowS = 0, meter = 0, grow = 0
 let noiseFloor = .01, calib = [], calibrating = false;
 const focusTree = () => {};
 let micCtx = null;
+const MIC_C = {echoCancellation:false, noiseSuppression:false, autoGainControl:false};
+// 必须在点击时同步创建，iOS 才允许它出声/收音
+function makeMicCtx(){ try { micCtx = micCtx || new (window.AudioContext||window.webkitAudioContext)(); micCtx.resume(); } catch(e){} }
+function attachMic(stream){
+  if (analyser || !micCtx) return;
+  if (micCtx.state !== 'running') micCtx.resume().catch(() => {});
+  const src = micCtx.createMediaStreamSource(stream); analyser = micCtx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = .3; src.connect(analyser);
+  tbuf = new Float32Array(analyser.fftSize); fbuf = new Uint8Array(analyser.frequencyBinCount);
+  // 先听 0.8 秒环境噪音，按你所在环境自动定门槛
+  const samples = [], id = setInterval(() => { analyser.getFloatTimeDomainData(tbuf); let q = 0; for (let i = 0; i < tbuf.length; i++) q += tbuf[i]*tbuf[i]; samples.push(Math.sqrt(q/tbuf.length)); }, 50);
+  setTimeout(() => { clearInterval(id); const avg = samples.length ? samples.reduce((a, b) => a + b, 0)/samples.length : .005; noiseFloor = clamp(avg*2.2, .006, .04); }, 800);
+  const mb = $('#micBtn'); mb.textContent = '麦克风已打开'; mb.disabled = true; mb.style.display = 'none';
+  $('#micMsg').textContent = '';
+}
 $('#micBtn').onclick = async () => {
   ensureAudio(); focusTree();
   const msg = $('#micMsg'); msg.textContent = '';
   if (analyser) return;
   $('#micBtn').textContent = '正在请求麦克风权限…';
-  try { micCtx = micCtx || new (window.AudioContext||window.webkitAudioContext)(); micCtx.resume(); } catch(e){}
+  makeMicCtx();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     $('#micBtn').textContent = '打开麦克风';
     msg.textContent = '这个浏览器不支持麦克风。微信等 App 里请点右上角，选「在浏览器中打开」；或者直接按住下面的按钮吹气。';
     return;
   }
   try {
-    const s = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
-    if (micCtx.state !== 'running') { try { await micCtx.resume(); } catch(e){} }
-    const src = micCtx.createMediaStreamSource(s); analyser = micCtx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = .3; src.connect(analyser);
-    tbuf = new Float32Array(analyser.fftSize); fbuf = new Uint8Array(analyser.frequencyBinCount);
-    // 先听 0.8 秒环境噪音，按你所在环境自动定门槛
-    calibrating = true; calib = []; $('#micBtn').textContent = '正在听一下周围的声音…';
-    setTimeout(() => { calibrating = false; const avg = calib.length ? calib.reduce((a,b) => a+b, 0)/calib.length : .005;
-      noiseFloor = clamp(avg*2.2, .006, .04); $('#micBtn').textContent = '好了，对着麦克风轻轻吹'; }, 800);
+    const s = await navigator.mediaDevices.getUserMedia({audio:MIC_C});
+    attachMic(s);
   } catch(e) {
     $('#micBtn').textContent = '再试一次';
     msg.textContent = e && e.name === 'NotAllowedError'
@@ -1452,6 +1464,9 @@ $('#photoClose').onclick = () => closeModal('#photoModal');
 
 /* ---------- 开场 & 主循环 ---------- */
 function begin(useCam){
+  makeMicCtx();
+  if (!useCam && navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+    navigator.mediaDevices.getUserMedia({audio:MIC_C}).then(attachMic).catch(() => {});
   ensureAudio(); stage = 'env'; $('#intro').classList.add('hidden'); $('#envStage').classList.remove('hidden');
   if (useCam) startCamera();
   else { sealHint = (MOBILE ? '用手指' : '用鼠标') + '按住左上角的金色圆圈，往右拖'; inkTip.querySelector('small').textContent = (MOBILE ? '用手指' : '用鼠标') + '在信纸上来回抹一抹，字会一点点显出来'; }
