@@ -201,7 +201,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #hints>div:not(.m){display:grid;grid-template-columns:8.8em 1fr;gap:8px;color:#d7e0ec}
 #hints b{color:#f3d58c;font-weight:600}
 #hints .m{color:#8fa0b8;font-size:13px;margin-top:6px;line-height:1.5}
-#again{margin-top:8px;background:rgba(255,255,255,.12);color:#e6ecf5;min-height:36px;padding:6px 16px;font-size:13px}
+#again,#tutBtn{margin-top:8px;background:rgba(255,255,255,.12);color:#e6ecf5;min-height:36px;padding:6px 16px;font-size:13px}
 #musicBtn{position:absolute;left:16px;top:16px;pointer-events:auto;background:rgba(8,18,40,.62);backdrop-filter:blur(10px);border:1px solid rgba(243,213,140,.25);color:#ffe9b0;font-size:14px;display:flex;align-items:center;gap:8px}
 #musicBtn .bars{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
 #musicBtn .bars i{width:3px;background:var(--gold);border-radius:1px;animation:eq .9s ease-in-out infinite}
@@ -241,6 +241,31 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #combo i{width:11px;height:11px;border-radius:50%;border:1.5px solid rgba(243,213,140,.8);transition:background .2s,box-shadow .2s}
 #combo i.on{background:#f3d58c;box-shadow:0 0 12px #f3d58c}
 @media(max-width:600px){#combo{top:106px}}
+#tut{position:absolute;left:50%;top:max(84px,11vh);width:min(400px,calc(100vw - 24px));transform:translate(-50%,-12px);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;
+  display:grid;grid-template-columns:64px 1fr;gap:4px 14px;align-items:center;padding:14px 16px 12px;border-radius:18px;background:rgba(8,18,40,.78);border:1px solid rgba(243,213,140,.35);box-shadow:0 16px 40px rgba(0,0,0,.4);backdrop-filter:blur(10px)}
+#tut.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#tut .ico{grid-row:1/3;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:radial-gradient(circle at 40% 35%,rgba(243,213,140,.28),rgba(243,213,140,.06));border:1px solid rgba(243,213,140,.4);position:relative}
+#tut .ico span{display:block}
+#tut .ico.lr span{animation:tlr 1.4s ease-in-out infinite}#tut .ico.ud span{animation:tud 1.4s ease-in-out infinite}
+#tut .ico.hold span{animation:thold 1.6s ease-in-out infinite}#tut .ico.pop span{animation:tpop 1.2s ease-in-out infinite}#tut .ico.fall span{animation:tfall 1.8s ease-in infinite}
+@keyframes tlr{0%,100%{transform:translateX(-9px)}50%{transform:translateX(9px)}}
+@keyframes tud{0%,100%{transform:translateY(-8px)}50%{transform:translateY(8px)}}
+@keyframes thold{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes tpop{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg) scale(1.1)}}
+@keyframes tfall{0%{transform:translateY(-14px);opacity:0}30%{opacity:1}100%{transform:translateY(10px);opacity:.2}}
+#tut .ico::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #f3d58c;opacity:0;transform:scale(.8);transition:opacity .3s,transform .3s}
+#tut.ok .ico::after{opacity:1;transform:none;box-shadow:0 0 20px rgba(243,213,140,.8)}
+#tut .tt{font-size:18px;font-weight:600;color:#fbe6b0;line-height:1.3;display:flex;align-items:baseline;gap:8px}
+#tut .tt small{margin-left:auto;font-size:12px;font-weight:400;color:#8fa0b8;white-space:nowrap}
+#tut .ts{font-size:13.5px;color:#cfd8e6;line-height:1.5}
+#tut .tbar{grid-column:1/3;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}
+#tut .tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f7dc98,#dcaa4a);box-shadow:0 0 10px rgba(240,200,110,.8);transition:width .15s}
+#tut .tfoot{grid-column:1/3;display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+#tut .dots{display:flex;gap:6px}#tut .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2)}#tut .dots i.on{background:#f3d58c}
+#tut button{min-height:32px;padding:4px 12px;font-size:13px;background:transparent;color:#9fb0c8;border-radius:999px}
+#tut button.go{background:linear-gradient(180deg,#f7dc98,#dcaa4a);color:#3a2706;font-weight:600;padding:6px 18px}
+@media(max-width:600px){#tut{top:124px}}
+@media(min-width:900px){#tut{left:28px;top:30vh;width:360px;transform:translateY(-12px)}#tut.show{transform:none}}
 #countdown{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
 #countdown b{display:block;font-size:120px;line-height:1;color:#fff;font-weight:300;text-shadow:0 0 30px rgba(255,220,150,.9)}
 #countdown span{color:#ffe9b0;font-size:17px}
@@ -266,6 +291,8 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <section id="treeUI" class="stage hidden">
   <div id="wishTip"></div>
   <div id="combo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div id="tut" role="status" aria-live="polite"><div class="ico"><span></span></div><div class="tt"><span class="tx"></span><small></small></div><div class="ts"></div>
+    <div class="tbar"><i></i></div><div class="tfoot"><div class="dots"></div><button id="tutSkip">跳过教程</button></div></div>
   <div id="countdown" class="hidden"><b></b><span></span></div>
   <div id="gift" title="接满雪花打开礼物"><div class="box"><i class="halo"></i><img class="closed" src="img/gift-closed.webp" alt=""><img class="opened" src="img/gift-open.webp" alt=""></div><span id="giftCount">接住雪花 <b>0</b>/20</span></div>
   <button id="musicBtn" aria-label="背景音乐开关"><span class="bars"><i></i><i></i><i></i></span><span id="musicTxt">音乐：开</span></button>
@@ -280,6 +307,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     <div><b>藏着一个彩蛋</b>快速比 ✌ ✊ ✌ ✊，或者连点星星 5 下</div>
     <div class="m">手势旁的圆环走满才会生效，晃动的手不会误触发。<br>鼠标：拖动旋转 · 滚轮缩放 · 空格放礼花 · 鼠标划过大雪花接住它</div>
     <button id="again">再拆一次</button>
+    <button id="tutBtn" style="display:none">手势教程</button>
     <button id="hintsToggle">收起说明</button>
   </div>
   <div id="tools"><button id="wishBtn"><svg viewBox="0 0 24 24"><path d="M12 2v5"/><path d="M7 7h10l1 13H6z"/><circle cx="12" cy="10.5" r="1.2"/></svg><span>许个愿</span></button><button id="photoBtn"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>拍合影</span></button><button id="fxBtn"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg><span>放礼花</span></button><button id="modeBtn"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="1.3"/><circle cx="17" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="5" cy="17" r="1.3"/><circle cx="18" cy="17" r="1.3"/></svg><span>散开</span></button></div>
@@ -610,7 +638,7 @@ const cursor = $('#cursor'), ring = $('#ring'), curLabel = $('#curLabel');
 const camStatus = t => $('#camStatus').textContent = t;
 const LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const NAMES = {open:'张开手掌', fist:'握拳', pinch:'捏住', victory:'比耶 ✌', other:'—', none:'没看到手'};
-let hands = null;
+let hands = null, handsReady = false;
 
 async function startCamera(){
   $('#cam').classList.add('on');
@@ -623,7 +651,7 @@ async function startCamera(){
     hands.setOptions({maxNumHands:1, modelComplexity:MOBILE ? 0 : 1, minDetectionConfidence:.65, minTrackingConfidence:.55});
     hands.onResults(onHands);
     await hands.initialize();
-    camStatus('把手伸到镜头前');
+    camStatus('把手伸到镜头前'); handsReady = true; $('#tutBtn').style.display = '';
     handLoop();
   } catch(e) {
     camStatus(e.message === 'nohands' ? '手势模型加载失败，可用鼠标' : '摄像头不可用，可用鼠标');
@@ -890,7 +918,8 @@ function go3D(){
   T.pos.set(T.TR); treeState = 'tree'; rotVel = .06;
   T.from = {p:T.group.position.clone(), s:T.group.scale.x}; T.tIn = 0;
   $('#fx').classList.remove('hidden'); autoHideHints();
-  setTimeout(() => toast('伸手去接飘下来的大雪花，攒满 20 片能打开礼物', 6000), 4200);
+  if (handsReady) setTimeout(startTutorial, 3000);
+  else setTimeout(() => toast('伸手去接飘下来的大雪花，攒满 20 片能打开礼物', 6000), 4200);
   setTimeout(() => Music.start(), 900);
   setTimeout(() => celebrate(), 2600);
 }
@@ -1035,6 +1064,7 @@ function handTree(dt, t){
     const x = curX/innerWidth, y = curY/innerHeight;
     if (dragLX != null) {
       const dx = x - dragLX, dy = y - dragLY;
+      if (tut) { tut.dx += Math.abs(dx); tut.dy += Math.abs(dy); }
       T.group.rotation.y += dx*6;
       rotVel = rotVel*.6 + dx*6*.4;
       camZ = clamp(camZ + dy*10, 4, 14);
@@ -1054,7 +1084,7 @@ function handTree(dt, t){
   if (holdT > 0) { ringP = holdT/1; labelTxt = holdFor === 'open' ? '保持张开…' : '保持握拳…'; }
   if (holdT >= 1) { treeState = holdFor === 'open' ? 'scatter' : 'tree'; holdT = 0; chime(holdFor === 'open' ? [1760,2349] : [1175,1568]); }
   // 比耶：保持 0.35 秒，1.5 秒冷却
-  if (g === 'victory') { vT += dt; if (vT > .35 && t - lastV > 1500) { lastV = t; vT = 0; celebrate(); } if (!holdT) { ringP = vT/.35; labelTxt = '✌'; } }
+  if (g === 'victory') { vT += dt; if (vT > .35 && t - lastV > 1500) { lastV = t; vT = 0; celebrate(); tutPass('vic'); } if (!holdT) { ringP = vT/.35; labelTxt = '✌'; } }
   else vT = 0;
   return false;
 }
@@ -1086,6 +1116,7 @@ function treeLogic(dt, t){
   for (let i = 0; i < T.NW; i++) { const j = i*3; T.wPos[j+1] -= T.wSp[i]*f; T.wPos[j] += Math.sin(t/1500 + i)*.002; if (T.wPos[j+1] < -5) T.wPos[j+1] = 5; }
   T.wGeo.attributes.position.needsUpdate = true;
 
+  tutLogic(dt);
   wishLogic(dt, t);
   eggTrack(t); eggLogic(dt, t);
   for (let i = 0; i < T.NT; i++) { if (T.tLife[i] <= 0) { T.tSize[i] = 0; continue; } const j = i*3;
@@ -1101,9 +1132,83 @@ function treeLogic(dt, t){
   T.renderer.render(T.scene, T.camera);
 }
 
+/* ---------- 手势教程：一步一步带着做一遍 ---------- */
+const TUT = [
+  {key:'rot',   icon:'🤏', anim:'lr',   title:'捏住，左右拖',       sub:'拇指和食指捏在一起，捏着往左右拖，圣诞树会跟着转'},
+  {key:'zoom',  icon:'🤏', anim:'ud',   title:'捏住，上下拖',       sub:'捏着往上拖是拉近，往下拖是拉远'},
+  {key:'open',  icon:'🖐️', anim:'hold', title:'张开手掌，停住别动', sub:'五指张开，等光标旁的圆环走满一圈，树会散成星河'},
+  {key:'fist',  icon:'✊', anim:'hold', title:'握拳，停住别动',     sub:'圆环走满，星星们会重新聚回一棵树'},
+  {key:'vic',   icon:'✌️', anim:'pop',  title:'比个耶',             sub:'树顶会放出一串礼花'},
+  {key:'catch', icon:'❄️', anim:'fall', title:'伸手接住一片大雪花', sub:'让光标碰到飘下来的大雪花，攒满 20 片能打开礼物'}
+];
+let tut = null, tutNoHand = 0;
+const tutEl = $('#tut');
+function tutRender(){
+  const st = TUT[tut.i];
+  tutEl.classList.remove('ok');
+  const ico = tutEl.querySelector('.ico'); ico.className = 'ico ' + st.anim; ico.querySelector('span').textContent = st.icon;
+  tutEl.querySelector('.tx').textContent = st.title;
+  tutEl.querySelector('small').textContent = `第 ${tut.i + 1} 步 / 共 ${TUT.length} 步`;
+  tutEl.querySelector('.ts').textContent = st.sub;
+  tutEl.querySelector('.tbar').style.display = '';
+  tutEl.querySelector('.tbar i').style.width = '0%';
+  tutEl.querySelector('.dots').innerHTML = TUT.map((_, i) => `<i class="${i <= tut.i ? 'on' : ''}"></i>`).join('');
+  const sk = $('#tutSkip'); sk.textContent = '跳过教程'; sk.className = '';
+  tutEl.classList.add('show');
+}
+function startTutorial(){
+  if (!handsReady || stage !== 'tree') return;
+  tut = {i:0, dx:0, dy:0, ok:false, done:false, z0:camZ};
+  if (innerWidth < 900) camZ = Math.max(camZ, 13);   // 手机上把树往后放一点，别被教程卡片挡住
+  if (!hintsEl.classList.contains('mini')) hT.click();
+  $('#wishTip').style.opacity = 0;
+  tutRender();
+}
+function tutPass(key){
+  if (!tut || tut.ok || tut.done || TUT[tut.i].key !== key) return;
+  tut.ok = true; tutEl.classList.add('ok');
+  tutEl.querySelector('.tbar i').style.width = '100%';
+  tutEl.querySelector('.tx').textContent = '做到了！';
+  chime([1319, 1760, 2093]);
+  setTimeout(() => {
+    if (!tut) return;
+    tut.i++; tut.ok = false; tut.dx = tut.dy = 0;
+    if (tut.i < TUT.length) tutRender(); else tutFinish();
+  }, 1200);
+}
+function tutFinish(){
+  tut.done = true; tutEl.classList.remove('ok');
+  const ico = tutEl.querySelector('.ico'); ico.className = 'ico pop'; ico.querySelector('span').textContent = '🎄';
+  tutEl.querySelector('.tx').textContent = '全都学会啦';
+  tutEl.querySelector('small').textContent = '';
+  tutEl.querySelector('.ts').textContent = '右下角还能许愿、拍合影。听说这棵树里还藏着一个彩蛋，自己找找看。';
+  tutEl.querySelector('.tbar').style.display = 'none';
+  tutEl.querySelector('.dots').innerHTML = '';
+  const sk = $('#tutSkip'); sk.textContent = '开始玩'; sk.className = 'go';
+  celebrate();
+  setTimeout(() => { if (tut && tut.done) tutClose(); }, 9000);
+}
+function tutClose(){ if (tut && innerWidth < 900) camZ = tut.z0; tut = null; tutEl.classList.remove('show'); }
+$('#tutSkip').onclick = () => tutClose();
+$('#tutBtn').onclick = () => startTutorial();
+function tutLogic(dt){
+  if (!tut || tut.ok || tut.done) return;
+  const st = TUT[tut.i]; let p = 0;
+  if (st.key === 'rot') { p = tut.dx/.45; if (p >= 1) tutPass('rot'); }
+  else if (st.key === 'zoom') { p = tut.dy/.22; if (p >= 1) tutPass('zoom'); }
+  else if (st.key === 'open') { if (treeState === 'scatter') tutPass('open'); p = holdFor === 'open' ? holdT : 0; }
+  else if (st.key === 'fist') { if (treeState === 'tree') tutPass('fist'); p = holdFor === 'fist' ? holdT : 0; }
+  else if (st.key === 'vic') p = vT/.35;
+  if (!tut.ok) tutEl.querySelector('.tbar i').style.width = (clamp(p, 0, 1)*100) + '%';
+  // 好一会儿没看到手，就提醒一下
+  tutNoHand = H.present ? 0 : tutNoHand + dt;
+  const ts = tutEl.querySelector('.ts'), want = tutNoHand > 1.5 ? '没看到你的手，把手放到摄像头前面' : st.sub;
+  if (ts.textContent !== want) ts.textContent = want;
+}
+
 /* ---------- 小提示 ---------- */
 let toastTimer = 0;
-function toast(msg, ms){ const w = $('#wishTip'); if (wish && wish.state === 'hung') return; w.textContent = msg; w.style.opacity = 1; clearTimeout(toastTimer); if (ms) toastTimer = setTimeout(() => { if (!(wish && wish.state === 'hung')) w.style.opacity = 0; }, ms); }
+function toast(msg, ms){ const w = $('#wishTip'); if ((wish && wish.state === 'hung') || (tut && !tut.done)) return; w.textContent = msg; w.style.opacity = 1; clearTimeout(toastTimer); if (ms) toastTimer = setTimeout(() => { if (!(wish && wish.state === 'hung')) w.style.opacity = 0; }, ms); }
 function openModal(id){ $(id).classList.remove('hidden'); }
 function closeModal(id){ $(id).classList.add('hidden'); }
 
@@ -1147,7 +1252,7 @@ function flakeLogic(dt, t){
     const mx = (q.x0 + q.x1)/2, my = Math.min(q.y0, q.y1) - 140;
     const x = (1-e)*(1-e)*q.x0 + 2*(1-e)*e*mx + e*e*q.x1, y = (1-e)*(1-e)*q.y0 + 2*(1-e)*e*my + e*e*q.y1;
     fctx.save(); fctx.translate(x, y); fctx.rotate(q.rot + e*4); fctx.lineWidth = 2; flakeShape(fctx, q.r*(1 - .65*e)); fctx.restore();
-    if (q.t >= 1) { flyers.splice(i, 1); caught = Math.min(GOAL, caught + 1); giftBump(); if (caught >= GOAL && !giftOpen) openGift(); }
+    if (q.t >= 1) { flyers.splice(i, 1); caught = Math.min(GOAL, caught + 1); giftBump(); tutPass('catch'); if (caught >= GOAL && !giftOpen) openGift(); }
   }
 }
 function giftBump(){ const cb = $('#giftCount b'); if (!cb) return; cb.textContent = caught; giftEl.classList.toggle('eager', caught >= GOAL - 4); giftEl.classList.remove('bump'); void giftEl.offsetWidth; giftEl.classList.add('bump'); }
@@ -1366,6 +1471,7 @@ if (MOBILE) {
   $('#hints .m').textContent = '手指：拖动旋转 · 双指缩放 · 点大雪花接住它';
 }
 $('#again').onclick = () => location.reload();
+if (qs.has('debug')) window.__dbg = {tutStart(){ handsReady = true; startTutorial(); }, tutPass, step: () => tut && tut.i};
 if (!MOBILE) hT.style.display = 'inline-block';
 let hintsAuto = false;
 function autoHideHints(){ if (hintsAuto || MOBILE) return; hintsAuto = true; setTimeout(() => { if (!hintsEl.classList.contains('mini')) hT.click(); }, 12000); }
