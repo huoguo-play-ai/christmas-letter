@@ -80,16 +80,16 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 <!-- ============ 信封 ============ -->
 <style>
 #envStage{display:grid;place-items:center;z-index:5;padding-bottom:8vh}
-#env{position:relative;width:min(540px,88vw);aspect-ratio:440/284;touch-action:none;transition:transform 1s cubic-bezier(.5,0,.3,1),opacity 1s}
+#env{position:relative;width:min(560px,88vw);aspect-ratio:1080/730;touch-action:none;transition:transform 1s cubic-bezier(.5,0,.3,1),opacity 1s}
 #env .layer{position:absolute;inset:0}
 #env .layer svg,#env .tear{position:absolute;inset:0;width:100%;height:100%;display:block}
-#envShadow{position:absolute;inset:6% 3% -5%;background:rgba(0,0,0,.55);filter:blur(26px);border-radius:20px;z-index:0}
+#envShadow{position:absolute;inset:8% 4% -3%;background:rgba(0,0,0,.55);filter:blur(26px);border-radius:20px;z-index:0}
 #envBody{z-index:3}
 #stripRest{z-index:4}
 #stripTorn{z-index:5;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
 #stripTorn.gone{transition:transform 1.4s cubic-bezier(.4,0,.8,.6),opacity 1.4s;opacity:0}
 #env .tear{z-index:6;pointer-events:none}
-#peek{position:absolute;left:7%;width:86%;top:9%;height:86%;background:var(--paper);border-radius:4px;z-index:2;transition:transform 1.2s cubic-bezier(.3,.7,.3,1);box-shadow:0 2px 8px rgba(0,0,0,.25);padding:20px;color:var(--ink);font-size:20px}
+#peek{position:absolute;left:8%;width:84%;top:10%;height:84%;background:var(--paper);border-radius:4px;z-index:2;transition:transform 1.2s cubic-bezier(.3,.7,.3,1);box-shadow:0 2px 8px rgba(0,0,0,.25);padding:20px;color:var(--ink);font-size:20px}
 #peek.up{transform:translateY(-62%)}
 #grip{position:absolute;z-index:7;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 16px rgba(233,196,106,.8);pointer-events:none;animation:pulse 1.3s ease-in-out infinite;transition:opacity .4s}
 #grip.held{animation:none;background:rgba(233,196,106,.35);transform:scale(.8)}
@@ -220,15 +220,20 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media(max-width:600px){#hints{right:130px;max-width:none;font-size:13px;left:12px;bottom:12px}#hints b{min-width:7.5em}#tools{right:12px;bottom:12px}#tools button{min-height:40px;padding:8px 16px}}
 #fx{z-index:7;pointer-events:none}
 #gift{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:120px;text-align:center;pointer-events:auto;cursor:pointer}
-#gift svg{width:100px;height:100px;display:block;margin:0 auto;overflow:visible;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
-#gift.bump svg{animation:bump .35s ease}
+#gift .box{position:relative;width:92px;margin:0 auto;transform-origin:50% 100%}
+#gift img{display:block;width:100%;height:auto;filter:drop-shadow(0 8px 12px rgba(0,0,0,.45))}
+#gift .opened{position:absolute;left:-1px;bottom:0;width:calc(100% + 2px);opacity:0;transform:scale(.8);transform-origin:50% 100%;transition:opacity .3s,transform .55s cubic-bezier(.3,1.7,.5,1)}
+#gift.open .opened{opacity:1;transform:none}
+#gift.open .closed{opacity:0;transition:opacity .2s}
+#gift .halo{position:absolute;left:-60%;right:-60%;top:-70%;bottom:10%;background:radial-gradient(circle at 50% 60%,rgba(255,222,150,.75),rgba(255,222,150,0) 62%);opacity:0;transition:opacity .9s;pointer-events:none}
+#gift.open .halo{opacity:1}
+#gift.bump .box{animation:bump .35s ease}
+#gift.eager:not(.open) .box{animation:shake 1.4s ease-in-out infinite}
+@keyframes shake{0%,70%,100%{transform:none}75%{transform:rotate(-5deg)}85%{transform:rotate(5deg)}95%{transform:rotate(-2deg)}}
 @keyframes bump{50%{transform:scale(1.12)}}
 #lid{transform-box:fill-box;transform-origin:20% 100%;transition:transform .8s cubic-bezier(.3,1.6,.5,1)}
-#gift.open #lid{transform:translate(-10px,-34px) rotate(-22deg)}
-#gift .glow{opacity:0;transition:opacity .8s}
-#gift.open .glow{opacity:1}
 #giftCount{display:inline-block;margin-top:2px;font-size:13px;color:#f6e2b0;background:rgba(8,18,40,.62);border:1px solid rgba(243,213,140,.25);padding:1px 10px;border-radius:10px;white-space:nowrap}
-@media(max-width:600px){#gift{bottom:58px}#gift svg{width:86px;height:86px}}
+@media(max-width:600px){#gift{bottom:58px}#gift .box{width:78px}}
 #wishTip{position:absolute;left:12px;right:12px;top:max(22px,5vh);text-align:center;color:#ffe9b0;font-size:15px;pointer-events:none;transition:opacity .4s;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 @media(max-width:600px){#wishTip{top:74px}}
 #combo{position:absolute;left:0;right:0;top:calc(max(22px,5vh) + 32px);display:flex;justify-content:center;gap:10px;opacity:0;transition:opacity .3s;pointer-events:none}
@@ -262,34 +267,7 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   <div id="wishTip"></div>
   <div id="combo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div id="countdown" class="hidden"><b></b><span></span></div>
-  <div id="gift" title="接满雪花打开礼物"><svg viewBox="0 0 120 120" aria-hidden="true"><defs>
-    <linearGradient id="gxF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4404d"/><stop offset="1" stop-color="#9c1727"/></linearGradient>
-    <linearGradient id="gxS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a11a2a"/><stop offset="1" stop-color="#650c18"/></linearGradient>
-    <linearGradient id="gxT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ee5b65"/><stop offset="1" stop-color="#cf3340"/></linearGradient>
-    <linearGradient id="gxR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8862e"/><stop offset=".35" stop-color="#f7dc98"/><stop offset=".6" stop-color="#e2b55a"/><stop offset="1" stop-color="#a87a28"/></linearGradient>
-    <linearGradient id="gxB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe8b0"/><stop offset=".5" stop-color="#e0b04e"/><stop offset="1" stop-color="#a87a28"/></linearGradient>
-    <radialGradient id="gxG"><stop offset="0" stop-color="rgba(255,222,150,.85)"/><stop offset="1" stop-color="rgba(255,222,150,0)"/></radialGradient></defs>
-    <circle class="glow" cx="60" cy="56" r="58" fill="url(#gxG)"/>
-    <ellipse cx="62" cy="108" rx="46" ry="6" fill="rgba(0,0,0,.35)"/>
-    <path d="M20 60 H84 V106 H20Z" fill="url(#gxF)"/>
-    <path d="M84 60 L102 50 V96 L84 106Z" fill="url(#gxS)"/>
-    <g fill="#ffd98c" opacity=".45">${''}<circle cx="29" cy="70" r="1.6"/><circle cx="39" cy="82" r="1.6"/><circle cx="29" cy="94" r="1.6"/><circle cx="66" cy="70" r="1.6"/><circle cx="76" cy="82" r="1.6"/><circle cx="66" cy="94" r="1.6"/><path d="M34 74 l1 2.5 2.5 1 -2.5 1 -1 2.5 -1 -2.5 -2.5 -1 2.5 -1Z"/><path d="M72 90 l1 2.5 2.5 1 -2.5 1 -1 2.5 -1 -2.5 -2.5 -1 2.5 -1Z"/></g>
-    <path d="M47 60 H57 V106 H47Z" fill="url(#gxR)"/><path d="M91 56 L96 53 V99 L91 102Z" fill="#b98a36"/>
-    <g id="lid">
-      <path d="M15 47 H89 V62 H15Z" fill="url(#gxT)"/>
-      <path d="M89 47 L107 37 V52 L89 62Z" fill="#a51c2c"/>
-      <path d="M15 47 L33 37 H107 L89 47Z" fill="#f47f86"/>
-      <path d="M47 47 H57 V62 H47Z" fill="url(#gxR)"/>
-      <path d="M47 47 L65 37 H75 L57 47Z" fill="#f7dc98"/>
-      <path d="M24 43.5 H98 L101 41 H27Z" fill="#e9bf62"/>
-      <path d="M61 41 C44 20 26 25 35 37 C40 43 51 43 61 41Z" fill="url(#gxB)"/><path d="M61 41 C48 30 38 30 37 35" stroke="#a87a28" stroke-width="1.2" fill="none" opacity=".7"/>
-      <path d="M61 41 C78 20 96 25 87 37 C82 43 71 43 61 41Z" fill="url(#gxB)"/><path d="M61 41 C74 30 84 30 85 35" stroke="#a87a28" stroke-width="1.2" fill="none" opacity=".7"/>
-      <path d="M59 43 L50 60 L55 57 L57 62Z" fill="#d6a84e"/><path d="M63 43 L72 60 L67 57 L65 62Z" fill="#c9963a"/>
-      <ellipse cx="61" cy="41" rx="6" ry="4.6" fill="#f7dc98" stroke="#b8862e" stroke-width="1"/>
-      <path d="M21 47.5 H82" stroke="#fff" stroke-opacity=".35" stroke-width="1"/>
-    </g>
-    <g class="glow" fill="#fff6d8"><path d="M14 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5Z"/><path d="M106 22 l1.2 3.2 3.2 1.2 -3.2 1.2 -1.2 3.2 -1.2 -3.2 -3.2 -1.2 3.2 -1.2Z"/></g>
-  </svg><span id="giftCount">接住雪花 <b>0</b>/20</span></div>
+  <div id="gift" title="接满雪花打开礼物"><div class="box"><i class="halo"></i><img class="closed" src="img/gift-closed.webp" alt=""><img class="opened" src="img/gift-open.webp" alt=""></div><span id="giftCount">接住雪花 <b>0</b>/20</span></div>
   <button id="musicBtn" aria-label="背景音乐开关"><span class="bars"><i></i><i></i><i></i></span><span id="musicTxt">音乐：开</span></button>
   <div id="hints">
     <div><b>捏住 + 左右拖</b>转动圣诞树，松手会顺势再转一会儿</div>
@@ -400,68 +378,22 @@ $('#peek').textContent = CONFIG.to + '，展信佳 ……';
 /* ---------- 信封图形 ---------- */
 const esc = t => String(t).replace(/[<>&"']/g, '');
 const toLabel = (/^亲爱的/.test(CONFIG.to) ? CONFIG.to : '亲爱的' + CONFIG.to) + ' 收';
-// 信封尖角上的松枝 + 冬青 + 小金铃
-const sprigSVG = (() => {
-  const branch = (x2, y2, col, w) => { let d = `M0 0 L${x2} ${y2}`; const a = Math.atan2(y2, x2), n = 15;
-    for (let i = 2; i <= n; i++) { const t = i/n, x = x2*t, y = y2*t, L = 12*(1 - t*.5);
-      for (const sg of [-1, 1]) { const b = a + sg*.7; d += `M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(b)*L).toFixed(1)} ${(Math.sin(b)*L).toFixed(1)}`; } }
-    return `<path d="${d}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`; };
-  const leaf = (rot, col) => `<g transform="rotate(${rot})"><path d="M0 0 C6 -9 18 -13 32 -11 L28 -6 L34 -2 L28 1 L31 6 C19 9 7 7 0 0Z" fill="${col}"/><path d="M3 -1 Q17 -4 30 -5" stroke="#9fd0b0" stroke-width=".8" fill="none" opacity=".6"/></g>`;
-  return `<g transform="translate(220 150)">
-    ${branch(-84, 22, '#173f2b', 2.2)}${branch(84, 22, '#173f2b', 2.2)}${branch(-62, 42, '#24603f', 2)}${branch(62, 42, '#24603f', 2)}
-    ${leaf(-165, '#2f7a4f')}${leaf(-15, '#2a6e47')}${leaf(-120, '#3a8a5c')}${leaf(-60, '#33804f')}
-    <g transform="translate(0 16)"><path d="M-10 12 Q-11 -6 0 -9 Q11 -6 10 12 Z" fill="url(#gf)"/><rect x="-12" y="11" width="24" height="3.5" rx="1.7" fill="url(#gf)"/><circle cy="16.5" r="2.6" fill="#b98a36"/><path d="M-5 -4 Q-3 -7 1 -7" stroke="#fff6d8" stroke-width="1.4" fill="none" opacity=".7"/></g>
-    <g><path d="M0 2 C-14 -10 -24 -2 -16 6 C-11 10 -5 6 0 2Z" fill="#c8202f"/><path d="M0 2 C14 -10 24 -2 16 6 C11 10 5 6 0 2Z" fill="#b51b2a"/><circle cy="2" r="3.6" fill="#a3172a"/></g>
-    ${[[-9,-12],[2,-16],[11,-10]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.6" fill="url(#bry)"/><circle cx="${x - 1.8}" cy="${y - 1.8}" r="1.5" fill="#fff" opacity=".75"/>`).join('')}
-  </g>`; })();
-const envSVG = `<svg viewBox="0 0 440 284"><defs>
-<linearGradient id="eb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a11d2c"/><stop offset=".55" stop-color="#7d1321"/><stop offset="1" stop-color="#5a0b16"/></linearGradient>
-<linearGradient id="eft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b42536"/><stop offset="1" stop-color="#8b1626"/></linearGradient>
-<linearGradient id="efb" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8e1727"/><stop offset="1" stop-color="#6e101d"/></linearGradient>
+// 信封用的是图片 img/envelope.webp（1080×730），宽 440 时高 297.4
+const EH = 297.4;
+const envSVG = `<svg viewBox="0 0 440 ${EH}"><defs>
 <linearGradient id="gf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe8b0"/><stop offset=".35" stop-color="#d6a84e"/><stop offset=".55" stop-color="#fbe2a2"/><stop offset="1" stop-color="#b6852f"/></linearGradient>
-<linearGradient id="esh" x1="0" y1="0" x2="1" y2=".7"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".09"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<radialGradient id="bry" cx=".35" cy=".35"><stop offset="0" stop-color="#ff6b6b"/><stop offset="1" stop-color="#a8101c"/></radialGradient>
-<pattern id="dam" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M17 11 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6Z" fill="#ffd98c" opacity=".1"/><circle cx="0" cy="0" r="1.2" fill="#ffd98c" opacity=".12"/><circle cx="34" cy="34" r="1.2" fill="#ffd98c" opacity=".12"/></pattern>
-<filter id="fs" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#2a0008" flood-opacity=".5"/></filter>
-<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .08"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter></defs>
-<g filter="url(#grain)">
-  <rect width="440" height="284" rx="6" fill="url(#eb)"/><rect width="440" height="284" rx="6" fill="url(#dam)"/>
-  <path d="M0 4 L198 152 L0 280Z" fill="#7a1221" opacity=".55"/><path d="M440 4 L242 152 L440 280Z" fill="#6c0f1c" opacity=".55"/>
-  <path d="M0 284 L212 142 Q220 137 228 142 L440 284Z" fill="url(#efb)"/>
-  <path d="M0 284 L212 142 Q220 137 228 142 L440 284" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1.2"/>
-</g>
-<path d="M0 0 L440 0 L233 158 Q220 168 207 158Z" fill="url(#eft)" filter="url(#fs)"/>
-<path d="M0 0 L440 0 L233 158 Q220 168 207 158Z" fill="url(#dam)"/>
-<path d="M24 7 L220 151 L416 7" fill="none" stroke="url(#gf)" stroke-width="1.4" opacity=".9"/>
-<rect x="9" y="9" width="422" height="266" rx="3" fill="none" stroke="url(#gf)" stroke-width="1" opacity=".45"/>
-<rect width="440" height="284" rx="6" fill="url(#esh)"/>
-<g transform="translate(354 70)">
-  <rect width="64" height="76" fill="#fbf3e2"/>
-  <g fill="#7d1321">${Array.from({length:9},(_,i)=>`<circle cx="${i*8}" cy="0" r="2.3"/><circle cx="${i*8}" cy="76" r="2.3"/>`).join('')}${Array.from({length:11},(_,i)=>`<circle cx="0" cy="${i*7.6}" r="2.3"/><circle cx="64" cy="${i*7.6}" r="2.3"/>`).join('')}</g>
-  <rect x="6" y="6" width="52" height="64" fill="#163d2d"/>
-  <circle cx="20" cy="19" r="5.5" fill="#f3e3b5" opacity=".9"/>
-  <path d="M32 20 L41 37 L37 37 L44 50 L39 50 L46 61 L18 61 L25 50 L20 50 L27 37 L23 37Z" fill="#2f8a5a"/>
-  <path d="M32 16 l2 4 4 .5 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -.5Z" fill="#f3d58c"/>
-  <text x="32" y="68" text-anchor="middle" font-size="6.5" fill="#f3e3b5" font-family="sans-serif">2026 圣诞</text>
-</g>
-<g transform="translate(338 124) rotate(-12)" fill="none" stroke="rgba(255,226,180,.32)" stroke-width="1.6">
-  <circle r="26"/><circle r="20"/>
-  <text y="-5" text-anchor="middle" font-size="7.5" fill="rgba(255,226,180,.4)" stroke="none" font-family="sans-serif">雪夜邮局</text>
-  <text y="9" text-anchor="middle" font-size="9.5" fill="rgba(255,226,180,.4)" stroke="none" font-family="sans-serif">12.25</text>
-  <path d="M-38 -10 q6 -5 12 0 t12 0 t12 0 M-40 0 q6 -5 12 0 t12 0 M-38 10 q6 -5 12 0 t12 0 t12 0" transform="translate(-34 0)"/>
-</g>
-${sprigSVG}
-<text x="414" y="254" text-anchor="end" font-size="27" fill="url(#gf)" font-family="Ma Shan Zheng,KaiTi,serif">${esc(toLabel)}</text>
-<line x1="6" y1="52" x2="434" y2="52" stroke="#f3d58c" stroke-width="1.5" stroke-dasharray="5 5" opacity=".8"/>
-<path d="M0 46 L8 52 L0 58Z" fill="#4a0810"/>
-<rect x="0" y="0" width="440" height="2.5" fill="#fff" opacity=".16"/></svg>`;
+<filter id="tsh"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#3a0008" flood-opacity=".6"/></filter></defs>
+<image href="img/envelope.webp" width="440" height="${EH}" preserveAspectRatio="none"/>
+<text x="402" y="${EH - 30}" text-anchor="end" font-size="25" fill="url(#gf)" filter="url(#tsh)" font-family="Ma Shan Zheng,KaiTi,serif">${esc(toLabel)}</text>
+<line x1="14" y1="52" x2="426" y2="52" stroke="#f3d58c" stroke-width="1.4" stroke-dasharray="5 5" opacity=".75"/>
+<path d="M0 46 L8 52 L0 58Z" fill="#3a0610"/></svg>`;
 ['#envBody','#stripRest','#stripTorn'].forEach(s => $(s).innerHTML = envSVG);
 
 // 撕口的锯齿线
 const PTS = []; for (let x = 0; x <= 440; x += 10) PTS.push([x, x === 0 ? 52 : 52 + ((x/10)%2 ? 3.5 : -3.5) + (Math.random()-.5)*2]);
 const zig = x => { const i = clamp(Math.floor(x/10), 0, PTS.length-2), a = PTS[i], b = PTS[i+1], u = (x-a[0])/10; return a[1] + (b[1]-a[1])*u; };
-const pc = (x,y) => `${(x/4.4).toFixed(3)}% ${(y/2.84).toFixed(3)}%`;
-$('#envBody').style.clipPath = `polygon(${PTS.map(p => pc(p[0],p[1])).join(',')},${pc(440,284)},${pc(0,284)})`;
+const pc = (x,y) => `${(x/4.4).toFixed(3)}% ${(y/EH*100).toFixed(3)}%`;
+$('#envBody').style.clipPath = `polygon(${PTS.map(p => pc(p[0],p[1])).join(',')},${pc(440,EH)},${pc(0,EH)})`;
 const tearPath = $('#tearPath'); tearPath.setAttribute('d', 'M' + PTS.map(p => p.join(' ')).join(' L'));
 const tearLen = tearPath.getTotalLength();
 tearPath.style.strokeDasharray = tearLen; tearPath.style.strokeDashoffset = tearLen;
@@ -775,11 +707,11 @@ function renderTear(){
   stripTorn.style.transformOrigin = pc(P, zP).replace(' ', ' ');
   stripTorn.style.transform = `rotate(${ang}deg) translateY(${-tear*4}px)`;
   tearPath.style.strokeDashoffset = tearLen*(1-tear);
-  grip.style.left = (P/4.4) + '%'; grip.style.top = (zP/2.84) + '%';
+  grip.style.left = (P/4.4) + '%'; grip.style.top = (zP/EH*100) + '%';
   $('#tearBar i').style.width = (tear*100) + '%';
 }
 renderTear();
-function gripScreen(){ const r = env.getBoundingClientRect(); return {r, x:r.left + tear*r.width, y:r.top + r.height*zig(tear*440)/284}; }
+function gripScreen(){ const r = env.getBoundingClientRect(); return {r, x:r.left + tear*r.width, y:r.top + r.height*zig(tear*440)/EH}; }
 env.addEventListener('pointerdown', e => { if (stage !== 'env' || opened) return; const g = gripScreen();
   if (Math.hypot(e.clientX-g.x, e.clientY-g.y) < Math.max(60, g.r.width*.14)) { grab = 'mouse'; mouseX = e.clientX; env.setPointerCapture(e.pointerId); } });
 env.addEventListener('pointermove', e => { if (grab === 'mouse') mouseX = e.clientX; });
@@ -1218,7 +1150,7 @@ function flakeLogic(dt, t){
     if (q.t >= 1) { flyers.splice(i, 1); caught = Math.min(GOAL, caught + 1); giftBump(); if (caught >= GOAL && !giftOpen) openGift(); }
   }
 }
-function giftBump(){ const cb = $('#giftCount b'); if (!cb) return; cb.textContent = caught; giftEl.classList.remove('bump'); void giftEl.offsetWidth; giftEl.classList.add('bump'); }
+function giftBump(){ const cb = $('#giftCount b'); if (!cb) return; cb.textContent = caught; giftEl.classList.toggle('eager', caught >= GOAL - 4); giftEl.classList.remove('bump'); void giftEl.offsetWidth; giftEl.classList.add('bump'); }
 function openGift(){
   giftOpen = true; giftEl.classList.add('open'); $('#giftCount').textContent = '礼物打开啦'; celebrate(); chime([1047,1319,1568,2093,2637]);
   setTimeout(() => { $('#giftNote').textContent = CONFIG.gift; openModal('#giftModal'); }, 900);
