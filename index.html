@@ -70,10 +70,9 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   <div class="box">
     <svg class="sprig" viewBox="0 0 84 40" aria-hidden="true"><path d="M42 26 C30 10 12 8 4 14 C12 16 14 22 10 28 C20 24 30 28 42 26Z" fill="#2f7a4f"/><path d="M42 26 C54 10 72 8 80 14 C72 16 70 22 74 28 C64 24 54 28 42 26Z" fill="#25664a"/><path d="M42 26 C30 10 12 8 4 14 M42 26 C54 10 72 8 80 14" fill="none" stroke="#7fb894" stroke-width="1" opacity=".6"/><circle cx="37" cy="28" r="5" fill="#d93a3f"/><circle cx="47" cy="28" r="5" fill="#c62f36"/><circle cx="42" cy="21" r="5" fill="#e04a4c"/><circle cx="40" cy="19.5" r="1.4" fill="#fff" opacity=".7"/></svg>
     <h1 class="hand foil">有一封给你的信</h1>
-    <p>打开摄像头，把手放到镜头前。用拇指和食指<b>捏住</b>信封左上角的撕口，慢慢往右拉开。信是用隐形墨水写的，要用手<b>抹一抹</b>才看得见。</p>
-    <button class="primary" id="startCam">打开摄像头和麦克风，开始</button><br>
-    <button class="ghost" id="startMouse">不用摄像头，用鼠标玩</button>
-    <small>摄像头用来认手势，麦克风用来感受你吹的气。画面和声音都只在你的浏览器里处理，不会上传。</small>
+    <p>打开摄像头和麦克风会更好玩</p>
+    <button class="primary" id="startCam">打开信</button><br>
+    <button class="ghost" id="startMouse">不开摄像头，直接看</button>
   </div>
 </section>
 
@@ -1540,7 +1539,6 @@ const hintsEl = $('#hints'), hT = $('#hintsToggle');
 hT.onclick = () => { const m = hintsEl.classList.toggle('mini'); hT.textContent = m ? '手势说明' : '收起说明'; };
 if (MOBILE) {
   hT.style.display = 'inline-block'; hintsEl.classList.add('mini'); hT.textContent = '手势说明';
-  $('#startMouse').textContent = '不用摄像头，用手指玩';
   $('#holdBtn').textContent = '没有麦克风？按住这里吹气';
   $('#hints .m').textContent = '手指：拖动旋转 · 双指缩放 · 点大雪花接住它';
 }
