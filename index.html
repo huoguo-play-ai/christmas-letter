@@ -228,6 +228,11 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #gift.open .halo{opacity:1}
 #gift.bump .box{animation:bump .35s ease}
 #gift.eager:not(.open) .box{animation:shake 1.4s ease-in-out infinite}
+#gift.charging .box{animation:charge .75s ease-in forwards}
+@keyframes charge{0%{transform:none}20%{transform:rotate(-4deg) scale(1.03)}40%{transform:rotate(5deg) scale(1.06)}60%{transform:rotate(-7deg) scale(1.1)}80%{transform:rotate(7deg) scale(1.14)}100%{transform:scale(.9,1.14)}}
+#gift.charging .halo{opacity:1;transform:scale(1.35);transition:opacity .7s,transform .7s}
+#giftModal .sheet.fly{animation:noteFly 1.15s cubic-bezier(.2,.8,.25,1) both}
+@keyframes noteFly{0%{transform:translate(var(--fx),var(--fy)) scale(.05) rotate(-30deg);opacity:0}12%{opacity:1}45%{transform:translate(0,-34px) scale(1,.16) rotate(5deg)}72%{transform:translate(0,4px) scale(1.04) rotate(-1.5deg)}100%{transform:none}}
 @keyframes shake{0%,70%,100%{transform:none}75%{transform:rotate(-5deg)}85%{transform:rotate(5deg)}95%{transform:rotate(-2deg)}}
 @keyframes bump{50%{transform:scale(1.12)}}
 #lid{transform-box:fill-box;transform-origin:20% 100%;transition:transform .8s cubic-bezier(.3,1.6,.5,1)}
@@ -1155,6 +1160,7 @@ function treeLogic(dt, t){
     T.tVel[j] *= .97; T.tVel[j+2] *= .97; T.tVel[j+1] = T.tVel[j+1]*.97 + .0006*f; T.tLife[i] -= .016*f; T.tSize[i] = Math.max(0, T.tLife[i])*.22; }
   T.tGeo.attributes.position.needsUpdate = true; T.tGeo.attributes.aSize.needsUpdate = true;
   flakeLogic(dt, t);
+  fwLogic(dt);
 
   if (!dragging) T.group.rotation.y += rotVel*f;
   T.group.rotation.x += (tilt*.5 - T.group.rotation.x)*.08;
@@ -1287,11 +1293,105 @@ function flakeLogic(dt, t){
   }
 }
 function giftBump(){ const cb = $('#giftCount b'); if (!cb) return; cb.textContent = caught; giftEl.classList.toggle('eager', caught >= GOAL - 4); giftEl.classList.remove('bump'); void giftEl.offsetWidth; giftEl.classList.add('bump'); }
-function openGift(){
-  giftOpen = true; giftEl.classList.add('open'); $('#giftCount').textContent = '礼物打开啦'; celebrate(); chime([1047,1319,1568,2093,2637]);
-  setTimeout(() => { $('#giftNote').textContent = CONFIG.gift; openModal('#giftModal'); }, 900);
+/* 开盒：蓄力抖动 → 盖子弹开、金粉喷出 → 一串烟花从盒子里升空绽放（最后一朵是爱心）→ 小纸条从盒子里飞出来展开 */
+const FW = {rockets:[], sparks:[], rings:[]}, FW_COLS = ['#ffd36b', '#ff6b6b', '#8dff9c', '#7fd3ff', '#ff8fd0', '#ffffff'];
+let noiseBuf = null;
+function giftMouth(){ const r = giftEl.querySelector('.box').getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + r.height*.38, w:r.width}; }
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+function spark(x, y, vx, vy, col, life, size, grav, drag, tw){ FW.sparks.push({x, y, px:x, py:y, vx, vy, c:rgb(col), life, max:life, size, grav, drag, tw}); }
+function noise(){ if (!noiseBuf && actx) { const len = actx.sampleRate; noiseBuf = actx.createBuffer(1, len, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random()*2 - 1; } return noiseBuf; }
+function sfxNoise(t, dur, type, f0, f1, vol){
+  const n = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); n.buffer = noise();
+  f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.05, dur/4)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  n.connect(f).connect(g).connect(actx.destination); n.start(t, Math.random()*.5); n.stop(t + dur + .05);
 }
-giftEl.onclick = () => { if (giftOpen) { $('#giftNote').textContent = CONFIG.gift; openModal('#giftModal'); } else toast('还差 ' + (GOAL - caught) + ' 片雪花，伸手去接飘下来的大雪花', 3000); };
+function fwWhoosh(){ if (!actx) return; sfxNoise(actx.currentTime, .7, 'bandpass', 400, 2600, .13); }
+function fwBoom(){
+  if (!actx) return; const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(38, t + .5);
+  g.gain.setValueAtTime(.4, t); g.gain.exponentialRampToValueAtTime(.0001, t + .55); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .6);
+  sfxNoise(t, .45, 'lowpass', 1600, 300, .32);
+  for (let i = 0; i < 10; i++) sfxNoise(t + .3 + Math.random()*.7, .03, 'highpass', 3000, 5000, .07);   // 噼里啪啦
+}
+function fwPop(){ if (!actx) return; const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(280, t); o.frequency.exponentialRampToValueAtTime(950, t + .12);
+  g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.0001, t + .2); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .25);
+  sfxNoise(t, .25, 'highpass', 2000, 6000, .12); }
+function launch(tx, ty, type, col){
+  const m = giftMouth();
+  FW.rockets.push({x0:m.x + (Math.random() - .5)*m.w*.3, y0:m.y, tx, ty, x:m.x, y:m.y, t:0, dur:.75 + Math.random()*.2, type, col});
+  fwWhoosh();
+}
+function explode(x, y, type, col){
+  const K = MOBILE ? .6 : 1, sc = Math.min(1.2, Math.max(.75, innerWidth/1100));
+  FW.rings.push({x, y, t:0, col});
+  if (type === 'heart') {
+    const n = Math.round(140*K);
+    for (let i = 0; i < n; i++) { const a = i/n*Math.PI*2, hx = 16*Math.pow(Math.sin(a), 3), hy = 13*Math.cos(a) - 5*Math.cos(2*a) - 2*Math.cos(3*a) - Math.cos(4*a);
+      spark(x, y, hx*22*sc, -hy*22*sc, i % 3 ? '#ff6b8a' : '#ffd1dc', 2.1, 2.6, 14, .955, true); }
+    for (let i = 0; i < 30*K; i++) { const a = Math.random()*6.283, v = Math.random()*60; spark(x, y, Math.cos(a)*v, Math.sin(a)*v, '#fff0f5', 1.2, 1.6, 20, .96, true); }
+  } else if (type === 'willow') {
+    for (let i = 0; i < 80*K; i++) { const a = Math.random()*6.283, v = (70 + Math.random()*110)*sc; spark(x, y, Math.cos(a)*v, Math.sin(a)*v, i % 4 ? '#ffd36b' : '#fff3c4', 2.6, 1.9, 70, .985, true); }
+  } else if (type === 'ring') {
+    const n = Math.round(56*K);
+    for (let i = 0; i < n; i++) { const a = i/n*6.283; spark(x, y, Math.cos(a)*210*sc, Math.sin(a)*210*sc, col, 1.4, 2.4, 60, .972, false); spark(x, y, Math.cos(a)*120*sc, Math.sin(a)*120*sc, '#ffffff', 1.1, 1.8, 60, .972, true); }
+  } else {
+    for (let i = 0; i < 100*K; i++) { const a = Math.random()*6.283, v = (120 + Math.random()*150)*sc; spark(x, y, Math.cos(a)*v, Math.sin(a)*v, Math.random() < .2 ? '#ffffff' : col, 1.3 + Math.random()*.4, 2.3, 90, .975, Math.random() < .3); }
+  }
+  fwBoom();
+}
+function fwLogic(dt){
+  if (!FW.rockets.length && !FW.sparks.length && !FW.rings.length) return;
+  const f = dt*60, c = fctx;
+  c.save(); c.setTransform(FDPR, 0, 0, FDPR, 0, 0); c.shadowBlur = 0; c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  for (let i = FW.rockets.length - 1; i >= 0; i--) {
+    const r = FW.rockets[i]; r.t += dt; const p = Math.min(1, r.t/r.dur), e = 1 - (1 - p)*(1 - p);
+    r.x = r.x0 + (r.tx - r.x0)*e + Math.sin(r.t*30)*1.2; r.y = r.y0 + (r.ty - r.y0)*e;
+    for (let k = 0; k < 2; k++) spark(r.x, r.y, (Math.random() - .5)*30, 20 + Math.random()*40, '#ffcf7a', .45, 1.8, 60, .94, false);
+    c.fillStyle = '#fff6d8'; c.beginPath(); c.arc(r.x, r.y, 2.6, 0, 7); c.fill();
+    if (p >= 1) { FW.rockets.splice(i, 1); explode(r.x, r.y, r.type, r.col); }
+  }
+  for (let i = FW.rings.length - 1; i >= 0; i--) {
+    const g = FW.rings[i]; g.t += dt; const p = g.t/.6; if (p >= 1) { FW.rings.splice(i, 1); continue; }
+    const R0 = 20 + p*110, gr = c.createRadialGradient(g.x, g.y, 0, g.x, g.y, R0);
+    gr.addColorStop(0, `rgba(255,240,200,${.55*(1 - p)})`); gr.addColorStop(1, 'rgba(255,220,150,0)');
+    c.fillStyle = gr; c.beginPath(); c.arc(g.x, g.y, R0, 0, 7); c.fill();
+  }
+  for (let i = FW.sparks.length - 1; i >= 0; i--) {
+    const q = FW.sparks[i]; q.life -= dt; if (q.life <= 0) { FW.sparks.splice(i, 1); continue; }
+    q.px = q.x; q.py = q.y; const dr = Math.pow(q.drag, f);
+    q.vx *= dr; q.vy = q.vy*dr + q.grav*dt; q.x += q.vx*dt; q.y += q.vy*dt;
+    let a = Math.min(1, q.life/q.max*1.4); if (q.tw) a *= .55 + .45*Math.sin(q.life*40 + i);
+    c.strokeStyle = `rgba(${q.c[0]},${q.c[1]},${q.c[2]},${a.toFixed(3)})`; c.lineWidth = q.size;
+    c.beginPath(); c.moveTo(q.px, q.py); c.lineTo(q.x, q.y + .01); c.stroke();
+  }
+  c.restore();
+}
+function showGiftNote(fly){
+  $('#giftNote').textContent = CONFIG.gift;
+  const sh = $('#giftModal .sheet');
+  sh.classList.remove('fly');
+  if (fly) { const m = giftMouth(); sh.style.setProperty('--fx', (m.x - innerWidth/2) + 'px'); sh.style.setProperty('--fy', (m.y - innerHeight/2) + 'px'); void sh.offsetWidth; sh.classList.add('fly'); chime([1568, 2093]); }
+  openModal('#giftModal');
+}
+function openGift(){
+  giftOpen = true; giftEl.classList.remove('eager'); giftEl.classList.add('charging'); $('#giftCount').textContent = '礼物要打开啦…';
+  chime([784, 988, 1175, 1568]);
+  setTimeout(() => {                                   // 盖子弹开，金粉从盒子里喷出来
+    giftEl.classList.remove('charging'); giftEl.classList.add('open'); $('#giftCount').textContent = '礼物打开啦';
+    const m = giftMouth(); FW.rings.push({x:m.x, y:m.y, t:0}); fwPop();
+    for (let i = 0; i < (MOBILE ? 60 : 100); i++) { const a = -Math.PI/2 + (Math.random() - .5)*1.1, v = 240 + Math.random()*260;
+      spark(m.x, m.y, Math.cos(a)*v, Math.sin(a)*v, Math.random() < .3 ? '#ffffff' : '#ffd36b', .9 + Math.random()*.6, 2, 420, .985, true); }
+    if (T) T.burst();
+  }, 750);
+  const W = innerWidth, Hh = innerHeight, nar = W < 600;
+  const shots = [[nar ? .28 : .32, .3, 'peony', '#ff6b6b'], [nar ? .72 : .68, .26, 'peony', '#7fd3ff'], [.5, .17, 'willow', '#ffd36b'], [nar ? .3 : .38, .38, 'ring', '#8dff9c'], [nar ? .7 : .62, .36, 'peony', '#ff8fd0']];
+  shots.forEach((s, i) => setTimeout(() => launch(W*s[0], Hh*s[1], s[2], s[3]), 1000 + i*330));
+  setTimeout(() => launch(W*(nar ? .5 : .25), Hh*(nar ? .15 : .33), 'heart', '#ff6b8a'), 1000 + shots.length*330 + 350);   // 最后一朵：爱心，放在不挡星星的空地方
+  setTimeout(() => showGiftNote(true), 5000);
+}
+giftEl.onclick = () => { if (giftOpen) { if (!FW.rockets.length) showGiftNote(false); } else toast('还差 ' + (GOAL - caught) + ' 片雪花，伸手去接飘下来的大雪花', 3000); };
 $('#giftClose').onclick = () => closeModal('#giftModal');
 
 /* ---------- 许愿挂签 ---------- */
